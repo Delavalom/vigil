@@ -152,7 +152,10 @@ pub fn read_usage(pid: i32) -> Option<Usage> {
         pid,
         user_ns: t(raw.ri_user_time),
         system_ns: t(raw.ri_system_time),
-        idle_wakeups: raw.ri_pkg_idle_wkups,
+        // Apple Silicon has no package idle state, so the kernel leaves
+        // ri_pkg_idle_wkups at 0; top and Activity Monitor show the
+        // interrupt wakeups there instead.
+        idle_wakeups: if raw.ri_pkg_idle_wkups == 0 { raw.ri_interrupt_wkups } else { raw.ri_pkg_idle_wkups },
         interrupt_wakeups: raw.ri_interrupt_wkups,
         pageins: raw.ri_pageins,
         resident: raw.ri_resident_size,
@@ -241,5 +244,18 @@ mod tests {
             return;
         }
         assert!(read_usage(1).is_none());
+    }
+}
+
+#[cfg(test)]
+mod idle_wakeup_tests {
+    #[test]
+    fn busy_processes_report_idle_wakeups() {
+        // Timer sleeps wake an idle core to run us again.
+        for _ in 0..200 {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        let u = super::read_usage(std::process::id() as i32).expect("own usage");
+        assert!(u.idle_wakeups > 0, "idle wakeups stayed 0: {u:?}");
     }
 }
