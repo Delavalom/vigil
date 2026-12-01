@@ -1,0 +1,160 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 13px/1.3 var(--font);
+  color: var(--label);
+  background: var(--content);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Native macOS controls: let WebKit draw them. */
+input[type="checkbox"],
+input[type="radio"],
+select {
+  appearance: auto;
+  accent-color: var(--accent);
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.secondary {
+  color: var(--label-2);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+/* SF Symbol drawn as a mask so it takes the text color. */
+.sym {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+
+/* A capsule of Liquid Glass, the macOS 26 toolbar material. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 0.5px 0 var(--glass-highlight);
+  border-radius: 999px;
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  min-width: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--label);
+}
+
+.tool-button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.tool-button:active:not(:disabled) {
+  background: var(--pressed);
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+.tool-button:disabled {
+  color: var(--label-3);
+}
+
+/* Push buttons in sheets and panels (NSButton, rounded bezel). */
+.push {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 0.5px solid var(--glass-edge);
+  background: var(--control);
+  box-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.12);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.push:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.push.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.push.destructive {
+  color: var(--red);
+}
+
+.push:disabled {
+  opacity: 0.5;
+}
+
+.push.small {
+  height: 20px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
