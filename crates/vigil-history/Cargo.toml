@@ -11,4 +11,5 @@ serde.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
 log.workspace = true
+libc.workspace = true
 vigil-core.workspace = true
