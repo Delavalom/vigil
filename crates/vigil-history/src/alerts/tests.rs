@@ -35,15 +35,30 @@ fn runaway_cpu_needs_two_minutes_and_respects_cooldown() {
 }
 
 #[test]
-fn dip_resets_the_cpu_timer() {
+fn a_real_pause_resets_the_cpu_timer() {
+    // Busy for 95 s, idle for 30 s, repeat: never 2 minutes in a row.
     let mut e = AlertEngine::new(AlertConfig::default());
     let sys = SystemSnapshot::default();
     let mut fired = 0;
-    for i in 0..40 {
-        let cpu = if i % 20 == 19 { 10.0 } else { 99.0 };
+    for i in 0..60 {
+        let cpu = if i % 25 >= 19 { 10.0 } else { 99.0 };
         fired += run(&mut e, 1000.0 + i as f64 * 5.0, &[row(10, "Bursty", cpu, 1)], &sys, None).len();
     }
     assert_eq!(fired, 0);
+}
+
+#[test]
+fn a_short_dip_does_not_reset_the_cpu_timer() {
+    // One 5 s sample at 80% (another app took the core) inside a 2-minute run.
+    let mut e = AlertEngine::new(AlertConfig::default());
+    let sys = SystemSnapshot::default();
+    let mut fired = Vec::new();
+    for i in 0..30 {
+        let cpu = if i == 12 { 80.0 } else { 99.0 };
+        fired.extend(run(&mut e, 1000.0 + i as f64 * 5.0, &[row(10, "Spinner", cpu, 1)], &sys, None));
+    }
+    assert_eq!(fired.len(), 1);
+    assert!((fired[0].at - 1120.0).abs() < 1e-9);
 }
 
 #[test]

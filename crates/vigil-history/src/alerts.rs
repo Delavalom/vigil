@@ -155,7 +155,8 @@ fn key(r: &ProcessRow) -> Key {
 #[derive(Default)]
 pub struct AlertEngine {
     config: AlertConfig,
-    cpu_since: HashMap<Key, f64>,
+    /// When a process went above the CPU limit, and when it was last above it.
+    cpu_since: HashMap<Key, (f64, f64)>,
     hog_since: HashMap<Key, (f64, f64, u32)>,
     mem: HashMap<Key, VecDeque<(f64, u64)>>,
     pressure_since: Option<f64>,
@@ -163,6 +164,9 @@ pub struct AlertEngine {
     fans_since: Option<f64>,
     last_fired: HashMap<(AlertKind, String), f64>,
 }
+
+/// How long a process may dip under the CPU limit without restarting the clock.
+const CPU_DIP_GRACE_S: f64 = 15.0;
 
 impl AlertEngine {
     pub fn new(config: AlertConfig) -> Self {
@@ -233,7 +237,9 @@ impl AlertEngine {
             if c.runaway_cpu {
                 match r.cpu_pct {
                     Some(cpu) if cpu >= c.runaway_cpu_pct => {
-                        let since = *self.cpu_since.entry(k).or_insert(at);
+                        let e = self.cpu_since.entry(k).or_insert((at, at));
+                        e.1 = at;
+                        let since = e.0;
                         if at - since >= c.runaway_cpu_seconds && self.cooled(AlertKind::RunawayCpu, &r.name, at) {
                             out.push(Self::proc_alert(
                                 AlertKind::RunawayCpu,
@@ -248,8 +254,12 @@ impl AlertEngine {
                             ));
                         }
                     }
+                    // A short dip (another app briefly took a core) doesn't
+                    // restart the clock; a real pause does.
                     Some(_) => {
-                        self.cpu_since.remove(&k);
+                        if self.cpu_since.get(&k).is_some_and(|&(_, high)| at - high > CPU_DIP_GRACE_S) {
+                            self.cpu_since.remove(&k);
+                        }
                     }
                     None => {}
                 }
