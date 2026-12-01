@@ -176,8 +176,13 @@ pub fn open_files(pid: i32) -> Option<Vec<String>> {
         if fd.proc_fdtype != PROX_FDTYPE_VNODE {
             continue;
         }
-        let mut info: libc::vnode_fdinfowithpath = unsafe { std::mem::zeroed() };
-        let sz = std::mem::size_of::<libc::vnode_fdinfowithpath>() as libc::c_int;
+        #[repr(C)]
+        struct VnodeFdInfoWithPath {
+            pfi: [u8; 24], // struct proc_fileinfo
+            pvip: libc::vnode_info_path,
+        }
+        let mut info: VnodeFdInfoWithPath = unsafe { std::mem::zeroed() };
+        let sz = std::mem::size_of::<VnodeFdInfoWithPath>() as libc::c_int;
         let got = unsafe {
             libc::proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &mut info as *mut _ as *mut libc::c_void, sz)
         };

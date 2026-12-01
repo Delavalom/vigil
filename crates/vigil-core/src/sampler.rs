@@ -1,1 +1,1 @@
-//! wip
+pub struct ProcessSampler;
