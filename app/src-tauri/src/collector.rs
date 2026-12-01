@@ -121,6 +121,12 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut net = vigil_netstat::NetMonitor::new().ok();
     let net_backend = net.as_ref().map(|n| format!("{:?}", n.backend())).unwrap_or_else(|| "none".into());
     let mut engine = AlertEngine::new(shared.settings.lock().map(|s| s.alerts.clone()).unwrap_or_default());
+    if let Ok(store) = shared.store.lock() {
+        let since = vigil_core::time::now_unix() - engine.config().cooldown_seconds;
+        for a in store.alerts(since, 200).unwrap_or_default() {
+            engine.remember(&a.kind, a.name.as_deref(), a.at);
+        }
+    }
     let self_pid = std::process::id() as i32;
 
     let mut last_system_record = 0.0f64;

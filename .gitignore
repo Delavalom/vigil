@@ -1,7 +1,8 @@
 /target
 node_modules
-/app/ui/dist
+/app/dist
 .DS_Store
 *.log
 /app/src-tauri/gen
 /app/src-tauri/binaries/*
+/app/dev/live.json

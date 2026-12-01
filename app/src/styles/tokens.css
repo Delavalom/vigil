@@ -1,0 +1,125 @@
+/*
+ * macOS system colors. WebKit exposes AppKit's dynamic colors as
+ * -apple-system-* keywords (they follow light/dark, accent color and
+ * Increase Contrast). The fixed values are fallbacks for other engines.
+ */
+:root {
+  color-scheme: light dark;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --label: rgb(0 0 0 / 0.85);
+  --label-2: rgb(0 0 0 / 0.5);
+  --label-3: rgb(0 0 0 / 0.26);
+  --separator: rgb(0 0 0 / 0.1);
+  --grid: rgb(0 0 0 / 0.06);
+  --window: #ececec;
+  --content: #ffffff;
+  --row-alt: #f4f5f5;
+  --header-bg: #ffffff;
+  --accent: #007aff;
+  --selection: #0064e1;
+  --selection-text: #ffffff;
+  --selection-muted: #dcdcdc;
+  --control: #ffffff;
+
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --green: #28cd41;
+  --blue: #007aff;
+  --teal: #30b0c7;
+  --purple: #af52de;
+
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.9);
+  --seg-on: #ffffff;
+  --glass-edge: rgb(0 0 0 / 0.08);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(0 0 0 / 0.06);
+  --pressed: rgb(0 0 0 / 0.08);
+  --hover: rgb(0 0 0 / 0.05);
+  --panel: #f6f6f6;
+  --graph-bg: #ffffff;
+  --graph-grid: rgb(0 0 0 / 0.07);
+
+  --z-table-header: 10;
+  --z-toolbar: 20;
+  --z-popover: 30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: rgb(255 255 255 / 0.85);
+    --label-2: rgb(255 255 255 / 0.55);
+    --label-3: rgb(255 255 255 / 0.25);
+    --separator: rgb(255 255 255 / 0.1);
+    --grid: rgb(255 255 255 / 0.06);
+    --window: #2b2b2b;
+    --content: #1e1e1e;
+    --row-alt: #252525;
+    --header-bg: #1e1e1e;
+    --accent: #0a84ff;
+    --selection: #0058d0;
+    --selection-muted: #464646;
+    --control: #3a3a3a;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --green: #32d74b;
+    --blue: #0a84ff;
+    --teal: #40c8e0;
+    --purple: #bf5af2;
+    --glass: rgb(58 58 60 / 0.6);
+    --glass-strong: rgb(58 58 60 / 0.86);
+    --seg-on: rgb(255 255 255 / 0.2);
+    --glass-edge: rgb(255 255 255 / 0.1);
+    --glass-highlight: rgb(255 255 255 / 0.12);
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.25);
+    --pressed: rgb(255 255 255 / 0.12);
+    --hover: rgb(255 255 255 / 0.06);
+    --panel: #262626;
+    --graph-bg: #1b1b1b;
+    --graph-grid: rgb(255 255 255 / 0.08);
+  }
+}
+
+/* Real AppKit colors when the engine knows them (Vigil runs in WKWebView). */
+@supports (color: -apple-system-label) {
+  :root {
+    --label: -apple-system-label;
+    --label-2: -apple-system-secondary-label;
+    --label-3: -apple-system-tertiary-label;
+    --separator: -apple-system-separator;
+    --grid: -apple-system-grid;
+    --window: -apple-system-window-background;
+    --content: -apple-system-text-background;
+    --row-alt: -apple-system-alternating-content-background;
+    --accent: -apple-system-control-accent;
+    --selection: -apple-system-selected-content-background;
+    --selection-text: -apple-system-alternate-selected-control-text;
+    --selection-muted: -apple-system-unemphasized-selected-content-background;
+    --control: -apple-system-control-background;
+    --red: -apple-system-red;
+    --orange: -apple-system-orange;
+    --yellow: -apple-system-yellow;
+    --green: -apple-system-green;
+    --blue: -apple-system-blue;
+    --teal: -apple-system-teal;
+    --purple: -apple-system-purple;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass: var(--glass-strong);
+    --glass-edge: var(--label-2);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--control);
+  }
+}

@@ -32,6 +32,17 @@ impl AlertKind {
             Self::DiskFull => "diskFull",
         }
     }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        [Self::RunawayCpu, Self::MemoryLeak, Self::MemoryPressure, Self::Hot, Self::Fans, Self::BatteryHog, Self::DiskFull]
+            .into_iter()
+            .find(|k| k.as_str() == s)
+    }
+
+    /// Alerts about one app are cooled down per app; the rest per Mac.
+    fn per_process(self) -> bool {
+        matches!(self, Self::RunawayCpu | Self::MemoryLeak | Self::BatteryHog)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,7 +155,8 @@ fn key(r: &ProcessRow) -> Key {
 #[derive(Default)]
 pub struct AlertEngine {
     config: AlertConfig,
-    cpu_since: HashMap<Key, f64>,
+    /// When a process went above the CPU limit, and when it was last above it.
+    cpu_since: HashMap<Key, (f64, f64)>,
     hog_since: HashMap<Key, (f64, f64, u32)>,
     mem: HashMap<Key, VecDeque<(f64, u64)>>,
     pressure_since: Option<f64>,
@@ -152,6 +164,9 @@ pub struct AlertEngine {
     fans_since: Option<f64>,
     last_fired: HashMap<(AlertKind, String), f64>,
 }
+
+/// How long a process may dip under the CPU limit without restarting the clock.
+const CPU_DIP_GRACE_S: f64 = 15.0;
 
 impl AlertEngine {
     pub fn new(config: AlertConfig) -> Self {
@@ -164,6 +179,15 @@ impl AlertEngine {
 
     pub fn set_config(&mut self, config: AlertConfig) {
         self.config = config;
+    }
+
+    /// Seeds the cooldown from an alert recorded before a restart, so
+    /// relaunching Vigil doesn't repeat alerts the person has already seen.
+    pub fn remember(&mut self, kind: &str, name: Option<&str>, at: f64) {
+        let Some(kind) = AlertKind::parse(kind) else { return };
+        let subject = if kind.per_process() { name.unwrap_or_default() } else { "" };
+        let e = self.last_fired.entry((kind, subject.to_string())).or_insert(at);
+        *e = e.max(at);
     }
 
     fn cooled(&mut self, kind: AlertKind, subject: &str, at: f64) -> bool {
@@ -182,7 +206,9 @@ impl AlertEngine {
             return Vec::new();
         }
         let mut f = vec![Fix::Quit, Fix::ForceQuit];
-        if r.path.as_deref().is_some_and(|p| p.contains(".app/Contents/MacOS/")) {
+        // Only top-level apps can be relaunched; helpers nested inside an
+        // app bundle (Chrome renderers, XPC services) are started by their app.
+        if r.path.as_deref().is_some_and(|p| p.contains(".app/Contents/MacOS/") && p.matches(".app/").count() == 1) {
             f.push(Fix::Restart);
         }
         f
@@ -211,7 +237,9 @@ impl AlertEngine {
             if c.runaway_cpu {
                 match r.cpu_pct {
                     Some(cpu) if cpu >= c.runaway_cpu_pct => {
-                        let since = *self.cpu_since.entry(k).or_insert(at);
+                        let e = self.cpu_since.entry(k).or_insert((at, at));
+                        e.1 = at;
+                        let since = e.0;
                         if at - since >= c.runaway_cpu_seconds && self.cooled(AlertKind::RunawayCpu, &r.name, at) {
                             out.push(Self::proc_alert(
                                 AlertKind::RunawayCpu,
@@ -226,8 +254,12 @@ impl AlertEngine {
                             ));
                         }
                     }
+                    // A short dip (another app briefly took a core) doesn't
+                    // restart the clock; a real pause does.
                     Some(_) => {
-                        self.cpu_since.remove(&k);
+                        if self.cpu_since.get(&k).is_some_and(|&(_, high)| at - high > CPU_DIP_GRACE_S) {
+                            self.cpu_since.remove(&k);
+                        }
                     }
                     None => {}
                 }
@@ -409,114 +441,4 @@ impl AlertEngine {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn row(pid: i32, name: &str, cpu: f64, mem: u64) -> ProcessRow {
-        ProcessRow {
-            pid,
-            name: name.into(),
-            cpu_pct: Some(cpu),
-            memory: Some(mem),
-            energy_impact: Some(cpu),
-            started: Some(100.0),
-            full: true,
-            path: Some(format!("/Applications/{name}.app/Contents/MacOS/{name}")),
-            ..Default::default()
-        }
-    }
-
-    fn run(engine: &mut AlertEngine, at: f64, rows: &[ProcessRow], sys: &SystemSnapshot, temp: Option<f64>) -> Vec<Alert> {
-        engine.evaluate(&LiveInput { at, rows, system: sys, cpu_temp_c: temp, fan_pct: None, self_pid: 999_999 })
-    }
-
-    #[test]
-    fn runaway_cpu_needs_two_minutes_and_respects_cooldown() {
-        let mut e = AlertEngine::new(AlertConfig::default());
-        let sys = SystemSnapshot::default();
-        let rows = vec![row(10, "Spinner", 99.0, 1)];
-        let mut fired = Vec::new();
-        for i in 0..40 {
-            fired.extend(run(&mut e, 1000.0 + i as f64 * 5.0, &rows, &sys, None));
-        }
-        assert_eq!(fired.len(), 1, "fires once, then cooldown");
-        assert_eq!(fired[0].kind, AlertKind::RunawayCpu);
-        assert!((fired[0].at - 1120.0).abs() < 1e-9);
-        assert_eq!(fired[0].fixes, vec![Fix::Quit, Fix::ForceQuit, Fix::Restart]);
-        assert!(fired[0].body.contains("99%"));
-    }
-
-    #[test]
-    fn dip_resets_the_cpu_timer() {
-        let mut e = AlertEngine::new(AlertConfig::default());
-        let sys = SystemSnapshot::default();
-        let mut fired = 0;
-        for i in 0..40 {
-            let cpu = if i % 20 == 19 { 10.0 } else { 99.0 };
-            fired += run(&mut e, 1000.0 + i as f64 * 5.0, &[row(10, "Bursty", cpu, 1)], &sys, None).len();
-        }
-        assert_eq!(fired, 0);
-    }
-
-    #[test]
-    fn leak_fires_on_steady_growth_only() {
-        let mut e = AlertEngine::new(AlertConfig::default());
-        let sys = SystemSnapshot::default();
-        let mut fired = Vec::new();
-        for i in 0..200 {
-            let at = 1000.0 + i as f64 * 5.0;
-            let leak = row(1, "Leaky", 1.0, 200_000_000 + i as u64 * 8_000_000);
-            let saw = row(2, "Saw", 1.0, 500_000_000 + (i % 10) as u64 * 300_000_000);
-            fired.extend(run(&mut e, at, &[leak, saw], &sys, None));
-        }
-        assert_eq!(fired.len(), 1, "{fired:#?}");
-        assert_eq!(fired[0].name.as_deref(), Some("Leaky"));
-    }
-
-    #[test]
-    fn heat_names_busiest_app_and_protects_system() {
-        let mut e = AlertEngine::new(AlertConfig::default());
-        let sys = SystemSnapshot::default();
-        let rows = vec![row(1, "WindowServer", 300.0, 1), row(50, "Blender", 250.0, 1)];
-        let mut fired = Vec::new();
-        for i in 0..40 {
-            fired.extend(run(&mut e, 1000.0 + i as f64 * 5.0, &rows, &sys, Some(99.0)));
-        }
-        let hot: Vec<_> = fired.iter().filter(|a| a.kind == AlertKind::Hot).collect();
-        assert_eq!(hot.len(), 1);
-        assert_eq!(hot[0].name.as_deref(), Some("Blender"));
-        assert!(!hot[0].fixes.is_empty());
-        let ws_runaway = fired.iter().find(|a| a.kind == AlertKind::RunawayCpu && a.name.as_deref() == Some("WindowServer")).unwrap();
-        assert!(ws_runaway.fixes.is_empty(), "WindowServer never gets a quit button");
-    }
-
-    #[test]
-    fn pressure_and_disk() {
-        let mut e = AlertEngine::new(AlertConfig::default());
-        let sys = SystemSnapshot { pressure_level: 4, disk_free: 1_000_000_000, disk_total: 500_000_000_000, ..Default::default() };
-        let rows = vec![row(5, "Chrome", 1.0, 5_000_000_000)];
-        let mut fired = Vec::new();
-        for i in 0..20 {
-            fired.extend(run(&mut e, 1000.0 + i as f64 * 5.0, &rows, &sys, None));
-        }
-        assert!(fired.iter().any(|a| a.kind == AlertKind::DiskFull));
-        let p = fired.iter().find(|a| a.kind == AlertKind::MemoryPressure).unwrap();
-        assert!(p.body.contains("Chrome is using 5.0 GB"));
-    }
-
-    #[test]
-    fn disabled_does_nothing() {
-        let mut e = AlertEngine::new(AlertConfig { enabled: false, ..Default::default() });
-        let sys = SystemSnapshot { pressure_level: 4, ..Default::default() };
-        for i in 0..50 {
-            assert!(run(&mut e, i as f64 * 5.0, &[row(1, "X", 100.0, 1)], &sys, Some(110.0)).is_empty());
-        }
-    }
-
-    #[test]
-    fn config_roundtrips_with_missing_fields() {
-        let c: AlertConfig = serde_json::from_str(r#"{"hotCelsius": 90}"#).unwrap();
-        assert_eq!(c.hot_celsius, 90.0);
-        assert!(c.runaway_cpu);
-    }
-}
+mod tests;
