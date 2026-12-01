@@ -9,6 +9,8 @@ publish.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 libc.workspace = true
-core-foundation.workspace = true
 core-foundation-sys.workspace = true
 log.workspace = true
+block2.workspace = true
+
+[dev-dependencies]
