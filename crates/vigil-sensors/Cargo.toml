@@ -12,3 +12,6 @@ libc.workspace = true
 core-foundation.workspace = true
 core-foundation-sys.workspace = true
 log.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
