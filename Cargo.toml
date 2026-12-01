@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2.191"
+core-foundation = "0.10"
+core-foundation-sys = "0.8"
+io-kit-sys = "0.4"
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+rusqlite = { version = "0.37", features = ["bundled"] }
+log = "0.4"
+vigil-core = { path = "crates/vigil-core" }
+vigil-sensors = { path = "crates/vigil-sensors" }
+vigil-netstat = { path = "crates/vigil-netstat" }
+vigil-helper = { path = "crates/vigil-helper" }
+vigil-history = { path = "crates/vigil-history" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
