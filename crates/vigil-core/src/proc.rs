@@ -111,6 +111,11 @@ pub fn path(pid: i32) -> Option<String> {
     String::from_utf8(buf).ok()
 }
 
+/// Start time of `pid`, seconds since the Unix epoch (cheap; used to detect pid reuse).
+pub fn start_time(pid: i32) -> Option<f64> {
+    kinfo(pid).1
+}
+
 /// Reads `kinfo_proc` through sysctl for the Rosetta flag and the start time.
 /// Layout: `extern_proc` starts with a 16-byte union (whose first member is
 /// `struct timeval p_starttime`), two pointers, then `int p_flag` at byte 32.

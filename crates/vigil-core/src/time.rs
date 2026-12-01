@@ -1,6 +1,8 @@
 //! Mach absolute time conversion. On Apple Silicon one tick is 125/3 ns,
 //! so every `ri_*_time` field from `proc_pid_rusage` must go through this.
 
+#![allow(deprecated)]
+
 use std::sync::OnceLock;
 
 fn timebase() -> (u64, u64) {
