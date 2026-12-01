@@ -3,3 +3,5 @@ node_modules
 /app/ui/dist
 .DS_Store
 *.log
+/app/src-tauri/gen
+/app/src-tauri/binaries/*
