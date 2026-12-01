@@ -8,6 +8,7 @@
 
 pub mod client;
 pub mod install;
+pub mod ports;
 pub mod protocol;
 pub mod server;
 

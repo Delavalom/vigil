@@ -77,6 +77,11 @@ pub fn get_settings(shared: State<Arc<Shared>>) -> Settings {
 
 #[tauri::command]
 pub fn set_settings(app: AppHandle, shared: State<Arc<Shared>>, value: Settings) -> Res<Settings> {
+    apply_settings(&app, &shared, value)
+}
+
+/// Saves settings and applies them: login item, menu bar icon, update interval.
+pub fn apply_settings(app: &AppHandle, shared: &Shared, value: Settings) -> Res<Settings> {
     let value = value.sanitized();
     settings::save(&value).map_err(err)?;
     {
@@ -90,8 +95,8 @@ pub fn set_settings(app: AppHandle, shared: State<Arc<Shared>>, value: Settings)
         }
     }
     *shared.settings.lock().map_err(err)? = value.clone();
-    crate::tray::set_visible(&app, value.menu_bar_extra);
-    crate::menu::sync_interval(&app, value.update_interval_s);
+    crate::tray::set_visible(app, value.menu_bar_extra);
+    crate::menu::sync_interval(app, value.update_interval_s);
     use tauri::Emitter;
     let _ = app.emit("settings", &value);
     Ok(value)
@@ -337,15 +342,18 @@ pub struct HelperInfo {
     pub status: String,
     pub version: Option<String>,
     pub connected: bool,
+    /// The helper version inside this app; `version` differing means an update is due.
+    pub bundled: String,
 }
 
 #[tauri::command]
 pub fn helper_status(shared: State<Arc<Shared>>) -> HelperInfo {
     let connected = matches!(shared.with_helper(|h| h.hello()), Some(Ok(_)));
+    let bundled = vigil_helper::VERSION.to_string();
     match vigil_helper::status() {
-        vigil_helper::HelperStatus::Installed { version } => HelperInfo { status: "installed".into(), version: Some(version), connected },
-        vigil_helper::HelperStatus::InstalledNotRunning => HelperInfo { status: "notRunning".into(), version: None, connected },
-        vigil_helper::HelperStatus::NotInstalled => HelperInfo { status: "notInstalled".into(), version: None, connected },
+        vigil_helper::HelperStatus::Installed { version } => HelperInfo { status: "installed".into(), version: Some(version), connected, bundled },
+        vigil_helper::HelperStatus::InstalledNotRunning => HelperInfo { status: "notRunning".into(), version: None, connected, bundled },
+        vigil_helper::HelperStatus::NotInstalled => HelperInfo { status: "notInstalled".into(), version: None, connected, bundled },
     }
 }
 

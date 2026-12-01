@@ -44,12 +44,46 @@ cd app && VIGIL_MOCK=1 pnpm dev            # http://localhost:1430
 
 `app/dev/live.json` holds your process list, so it is git-ignored.
 
+## Self-test
+
+The bundled app can check itself and quit:
+
+```sh
+VIGIL_SELF_TEST=/tmp/vigil-check target/release/bundle/macos/Vigil.app/Contents/MacOS/vigil
+```
+
+It saves a PNG of every tab, the alerts popover, each Settings pane and the
+Inspector in light and dark (WebKit's own snapshot, so no Screen Recording
+permission is needed). It turns the menu bar icon, Open at login and the update
+interval on and off and checks the real effect, then runs Restart, Quit (through
+the same call the alert buttons make) and Force Quit on Calculator. If
+Calculator is already open, it skips that part. `report.json` lists every result
+and which data sources answered. Set `VIGIL_SELF_TEST_STAY=1` to keep the app
+open afterwards.
+
+## Release
+
+```sh
+scripts/release.sh          # Developer ID signing, hardened runtime, notarized app + DMG
+scripts/release.sh --dev    # Apple Development signing only, to test the hardened runtime
+```
+
+It notarizes with the App Store Connect API key from `~/.asc/config.json`. It
+needs a **Developer ID Application** certificate, and only the Account Holder
+can make one: Xcode → Settings → Accounts → Manage Certificates → + → Developer ID
+Application.
+
 ## The helper
 
 macOS only lets an app read its own user's processes. Without the helper, about
 a third of the rows (WindowServer, launchd, other users) show names but no
 usage. Install it from the banner, the Vigil menu or Settings → Helper; it asks
 for an administrator password once. It answers only the user who installed it.
+When a newer helper ships inside the app, Vigil shows **Update Helper…**.
+
+Ports need a task port for the process. The helper asks for the inspect port
+first, then the full task port. macOS refuses both for some processes, and
+those rows show "–".
 
 ## Data
 
@@ -58,5 +92,5 @@ and is kept for 7 days by default (Settings → General).
 
 ## Not done yet
 
-- App Nap, Ports and Compressed Memory columns.
-- Signing with a Developer ID and notarization (the build is ad-hoc signed).
+- Developer ID certificate (Account Holder step above), then the first notarized build.
+- Auto-update: waits on where releases will be hosted.

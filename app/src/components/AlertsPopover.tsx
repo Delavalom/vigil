@@ -3,10 +3,30 @@ import { api } from "../lib/api";
 import * as f from "../lib/format";
 import { useAsync, useTauriEvent } from "../lib/hooks";
 import type { AlertRecord } from "../lib/types";
-import { AppIcon } from "./AppIcon";
+import { AppIcon, bundleOf } from "./AppIcon";
 import { Symbol, Weight } from "./Symbol";
 
 const FIX_LABEL: Record<string, string> = { quit: "Quit", forceQuit: "Force Quit", restart: "Restart" };
+
+const KIND_SYMBOL: Record<string, string> = {
+  runawayCpu: "cpu",
+  memoryLeak: "memorychip",
+  batteryHog: "battery.25percent",
+  memoryPressure: "memorychip",
+  hot: "thermometer.high",
+  fans: "fan",
+  diskFull: "internaldrive",
+};
+
+/** The app's icon when there is an app, otherwise a symbol for the kind of problem. */
+function AlertGlyph({ a, size }: { a: AlertRecord; size: number }) {
+  if (bundleOf(a.path)) return <AppIcon path={a.path} size={size} />;
+  return (
+    <span className="alert-glyph" style={{ width: size, height: size }} aria-hidden>
+      <Symbol name={KIND_SYMBOL[a.kind] ?? "exclamationmark.triangle"} size={Math.round(size * 0.62)} />
+    </span>
+  );
+}
 
 /** The bell in the toolbar and the list of alerts it opens. */
 export function AlertsPopover({ open, onOpenChange, unread }: { open: boolean; onOpenChange: (o: boolean) => void; unread: number }) {
@@ -46,7 +66,7 @@ export function AlertsPopover({ open, onOpenChange, unread }: { open: boolean; o
           ) : null}
           {active.map((a) => (
             <article key={a.id} className="alert">
-              <AppIcon path={a.path} size={28} />
+              <AlertGlyph a={a} size={28} />
               <div className="alert-text">
                 <header>
                   <h4>{a.title}</h4>
@@ -69,13 +89,13 @@ export function AlertsPopover({ open, onOpenChange, unread }: { open: boolean; o
           {past.length ? <h5 className="alerts-section">Earlier</h5> : null}
           {past.map((a) => (
             <article key={a.id} className="alert past">
-              <AppIcon path={a.path} size={20} />
+              <AlertGlyph a={a} size={20} />
               <div className="alert-text">
                 <header>
                   <h4>{a.title}</h4>
                   <time className="secondary small">{f.ago(a.at)}</time>
                 </header>
-                <p className="secondary small">{a.resolution === "dismissed" ? "Dismissed" : a.resolution ? `Fixed: ${FIX_LABEL[a.resolution] ?? a.resolution}` : "Resolved"}</p>
+                <p className="secondary small">{a.resolution === "dismissed" ? "Dismissed" : a.resolution === "repeated" ? "Happened again later" : a.resolution ? `Fixed: ${FIX_LABEL[a.resolution] ?? a.resolution}` : "Resolved"}</p>
               </div>
             </article>
           ))}

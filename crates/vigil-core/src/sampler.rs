@@ -100,6 +100,7 @@ impl ProcessSampler {
                 full: usage.is_some(),
                 started: id.started,
                 preventing_sleep: sleepers.contains_key(&pid),
+                app_nap: proc::app_nap(pid),
                 ..Default::default()
             };
 
@@ -110,6 +111,8 @@ impl ProcessSampler {
                 row.memory = Some(u.footprint);
                 row.real_memory = Some(u.resident);
                 row.peak_memory = Some(u.peak_footprint);
+                row.compressed = u.compressed;
+                row.ports = u.ports.or_else(|| extra.usage.get(&pid).and_then(|h| h.ports));
                 row.disk_read = Some(u.disk_read);
                 row.disk_written = Some(u.disk_written);
                 if let (Some(p), true) = (prev.as_ref().and_then(|p| p.usage.as_ref()), interval_s > 0.0) {

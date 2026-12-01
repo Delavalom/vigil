@@ -34,6 +34,8 @@
 
   --glass: rgb(255 255 255 / 0.72);
   --glass-strong: rgb(255 255 255 / 0.9);
+  /* Popovers sit over busy tables: nearly opaque, like NSPopover. */
+  --popover-bg: #f6f6f6;
   --seg-on: #ffffff;
   --glass-edge: rgb(0 0 0 / 0.08);
   --glass-highlight: rgb(255 255 255 / 0.9);
@@ -73,6 +75,7 @@
     --purple: #bf5af2;
     --glass: rgb(58 58 60 / 0.6);
     --glass-strong: rgb(58 58 60 / 0.86);
+    --popover-bg: #2c2c2e;
     --seg-on: rgb(255 255 255 / 0.2);
     --glass-edge: rgb(255 255 255 / 0.1);
     --glass-highlight: rgb(255 255 255 / 0.12);

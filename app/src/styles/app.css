@@ -705,9 +705,8 @@
   max-height: min(520px, 80vh);
   overflow: auto;
   border-radius: 14px;
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  /* Solid: over a dense table, WebKit's backdrop blur let rows show through. */
+  background: var(--popover-bg);
   border: 0.5px solid var(--glass-edge);
   box-shadow: 0 10px 40px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.05);
   outline: none;
@@ -768,6 +767,13 @@
 .alert + .alert {
   border-top: 0.5px solid var(--separator);
   border-radius: 0;
+}
+
+.alert-glyph {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--label-2);
 }
 
 .alert-text {

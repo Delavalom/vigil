@@ -111,7 +111,7 @@ impl Default for AlertConfig {
             runaway_cpu_pct: 90.0,
             runaway_cpu_seconds: 120.0,
             memory_leak: true,
-            leak_growth_bytes: 1_000_000_000,
+            leak_growth_bytes: 1 << 30,
             leak_window_seconds: 900.0,
             memory_pressure: true,
             pressure_seconds: 60.0,
@@ -230,7 +230,8 @@ impl AlertEngine {
         self.hog_since.retain(|k, _| alive.contains(k));
         self.mem.retain(|k, _| alive.contains(k));
 
-        for r in input.rows.iter().filter(|r| r.pid != input.self_pid) {
+        // Per-app alerts only for processes the person can do something about.
+        for r in input.rows.iter().filter(|r| r.pid != input.self_pid && !Self::fixes_for(r).is_empty()) {
             let k = key(r);
 
             // An app stuck at full CPU.

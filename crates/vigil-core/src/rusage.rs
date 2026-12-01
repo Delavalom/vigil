@@ -124,6 +124,10 @@ pub struct Usage {
     pub context_switches: Option<u64>,
     pub messages_sent: Option<u64>,
     pub messages_received: Option<u64>,
+    /// Bytes in the memory compressor (needs the task's name port).
+    pub compressed: Option<u64>,
+    /// Mach ports held (needs a full task port; filled by the helper).
+    pub ports: Option<u32>,
 }
 
 impl Usage {
@@ -190,6 +194,7 @@ pub fn read_usage(pid: i32) -> Option<Usage> {
         usage.messages_sent = Some(ti.pti_messages_sent.max(0) as u64);
         usage.messages_received = Some(ti.pti_messages_received.max(0) as u64);
     }
+    usage.compressed = crate::mach_task::compressed(pid);
     Some(usage)
 }
 

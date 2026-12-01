@@ -30,6 +30,8 @@ pub struct Live {
     /// App names seen in the last 12 hours.
     pub recent_apps: Vec<String>,
     pub helper_connected: bool,
+    /// The running helper is an older build than the one inside this app.
+    pub helper_outdated: bool,
     pub net_backend: String,
     pub hidden: usize,
     pub unread_alerts: usize,
@@ -136,6 +138,7 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut power12h: HashMap<String, f64> = HashMap::new();
     let mut recent_apps: Vec<String> = Vec::new();
     let mut first = true;
+    let mut helper_outdated = false;
 
     loop {
         let started = Instant::now();
@@ -169,6 +172,12 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
         let at = now();
 
         // Slow refreshes (12 h power, recent apps).
+        // Checked once a minute, and every update while an update is due so the
+        // notice clears as soon as the new helper answers.
+        if helper_outdated || at - last_slow_refresh > 60.0 {
+            helper_outdated = helper_connected
+                && shared.with_helper(|h| h.hello()).and_then(Result::ok).is_some_and(|h| h.version != vigil_helper::VERSION);
+        }
         if at - last_slow_refresh > 60.0 {
             if let Ok(store) = shared.store.lock() {
                 power12h = store.average_energy(at, 12.0).map(|v| v.into_iter().collect()).unwrap_or_default();
@@ -331,6 +340,7 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             power12h: power12h.clone(),
             recent_apps: recent_apps.clone(),
             helper_connected,
+            helper_outdated,
             net_backend: net_backend.clone(),
             hidden,
             unread_alerts: unread,

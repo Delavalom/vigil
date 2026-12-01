@@ -240,8 +240,9 @@ pub fn dispatch(req: Request, own_pid: i32) -> Response {
             ..Default::default()
         },
         Request::UsageAll => {
-            let usage: Vec<_> =
+            let mut usage: Vec<_> =
                 vigil_core::proc::list_pids().into_iter().filter_map(vigil_core::rusage::read_usage).collect();
+            crate::ports::fill(&mut usage);
             Response { ok: true, usage: Some(usage), ..Default::default() }
         }
         Request::Usage { pids } => {

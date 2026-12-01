@@ -6,6 +6,17 @@ use std::ffi::CStr;
 const PROC_PIDPATHINFO_MAXSIZE: usize = 4096;
 const P_TRANSLATED: i32 = 0x0002_0000;
 const PROC_FLAG_SYSTEM: u32 = 1;
+/// `PROC_FLAG_SUPPRESSED`: the process is in App Nap.
+const PROC_FLAG_SUPPRESSED: u32 = 0x80_0000;
+
+/// Whether the process is in App Nap right now. Readable for every pid.
+pub fn app_nap(pid: i32) -> Option<bool> {
+    let mut info: libc::proc_bsdshortinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdshortinfo>() as libc::c_int;
+    // SAFETY: buffer is exactly `size` bytes.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDT_SHORTBSDINFO, 0, &mut info as *mut _ as *mut libc::c_void, size) };
+    (n == size).then_some(info.pbsi_flags & PROC_FLAG_SUPPRESSED != 0)
+}
 
 /// Every pid currently alive.
 pub fn list_pids() -> Vec<i32> {

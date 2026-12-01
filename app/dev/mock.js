@@ -71,7 +71,7 @@
     ],
     get_settings: () => ({ updateIntervalS: 2, historyDays: 7, menuBarExtra: true, launchAtLogin: false, notifications: true, alerts: { enabled: true, runawayCpu: true, runawayCpuPct: 90, runawayCpuSeconds: 120, memoryLeak: true, leakGrowthBytes: 1073741824, leakWindowSeconds: 900, memoryPressure: true, pressureSeconds: 60, hot: true, hotCelsius: 95, hotSeconds: 60, fans: true, fansPct: 85, fansSeconds: 180, batteryHog: true, batteryHogEnergy: 60, batteryHogSeconds: 300, diskFull: true, diskFreePct: 5, cooldownSeconds: 1800 } }),
     set_settings: ({ value }) => value,
-    helper_status: () => ({ status: "notInstalled", version: null, connected: false }),
+    helper_status: () => ({ status: "notInstalled", version: null, connected: false, bundled: "0.2.1" }),
     inspect: ({ pid }) => ({ pid, row: live.rows.find((r) => r.pid === pid) ?? null, parentName: "launchd", pgid: pid, usage: null, openFiles: null, memoryHistory: [], bundle: null, isApp: false }),
     app_icon: () => null,
     symbol: () => null,

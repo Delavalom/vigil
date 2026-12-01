@@ -87,6 +87,7 @@ function Inspector() {
         <Row label="Sandbox" value={r?.sandboxed == null ? "–" : r.sandboxed ? "Yes" : "No"} />
         <Row label="Kind" value={r?.kind} />
         <Row label="Preventing Sleep" value={r ? (r.preventingSleep ? "Yes" : "No") : null} />
+        <Row label="App Nap" value={r?.appNap == null ? "–" : r.appNap ? "Yes" : "No"} />
       </dl>
 
       <div className="insp-tabs">
@@ -100,6 +101,8 @@ function Inspector() {
               <Row label="Memory (footprint)" value={u ? f.bytes(u.footprint) : null} />
               <Row label="Real Memory" value={u ? f.bytes(u.resident) : null} />
               <Row label="Peak Memory" value={u ? f.bytes(u.peak_footprint) : null} />
+              <Row label="Compressed" value={r?.compressed != null ? f.bytes(r.compressed) : "–"} />
+              <Row label="Ports" value={r?.ports != null ? f.count(r.ports) : "–"} />
               <Row label="Virtual Memory" value={u?.virtual_size != null ? f.bytes(u.virtual_size) : null} />
               <Row label="Page Faults" value={u?.faults != null ? f.count(u.faults) : null} />
               <Row label="Pageins" value={u ? f.count(u.pageins) : null} />

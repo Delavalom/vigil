@@ -210,7 +210,7 @@ function SettingsWindow() {
                     {helper == null
                       ? "Checking…"
                       : helper.connected
-                        ? `Running${helper.version ? ` (version ${helper.version})` : ""}`
+                        ? `Running${helper.version ? ` (version ${helper.version})` : ""}${helper.version && helper.version !== helper.bundled ? ` · version ${helper.bundled} is available` : ""}`
                         : helper.status === "notRunning"
                           ? "Installed, not running"
                           : "Not installed"}
@@ -223,8 +223,8 @@ function SettingsWindow() {
                     </button>
                   ) : (
                     <>
-                      <button type="button" className="push" disabled={busy} onClick={() => helperAction(true)}>
-                        Reinstall…
+                      <button type="button" className={`push ${helper?.version && helper.version !== helper.bundled ? "primary" : ""}`} disabled={busy} onClick={() => helperAction(true)}>
+                        {helper?.version && helper.version !== helper.bundled ? "Update…" : "Reinstall…"}
                       </button>
                       <button type="button" className="push destructive" disabled={busy} onClick={() => helperAction(false)}>
                         Uninstall…

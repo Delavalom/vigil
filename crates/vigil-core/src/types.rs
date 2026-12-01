@@ -31,12 +31,18 @@ pub struct ProcessRow {
     pub memory: Option<u64>,
     pub real_memory: Option<u64>,
     pub peak_memory: Option<u64>,
+    /// Memory held in the compressor ("Compressed Mem").
+    pub compressed: Option<u64>,
+    /// Mach ports held ("Ports"). Only readable as root, and not for every process.
+    pub ports: Option<u32>,
 
     // Energy
     pub energy_impact: Option<f64>,
     /// Measured power from the kernel's energy counters, watts.
     pub power_w: Option<f64>,
     pub preventing_sleep: bool,
+    /// In App Nap ("App Nap": Yes/No).
+    pub app_nap: Option<bool>,
 
     // Disk (totals since start, and per-second rates)
     pub disk_read: Option<u64>,
