@@ -7,6 +7,7 @@
 
 pub mod energy;
 pub mod iokit;
+pub mod mach_task;
 pub mod proc;
 pub mod rusage;
 pub mod sampler;

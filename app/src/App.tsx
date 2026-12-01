@@ -147,6 +147,8 @@ export function App() {
   };
 
   const showNotice = !!live && live.hidden > 0 && !live.helperConnected && !noticeHidden && tab !== "history";
+  const [updateHidden, setUpdateHidden] = useState(false);
+  const showUpdate = !!live?.helperOutdated && !updateHidden && tab !== "history";
 
   return (
     <div className="window">
@@ -182,6 +184,18 @@ export function App() {
               store("helper-notice", "hidden");
             }}
           >
+            Not Now
+          </button>
+        </div>
+      ) : null}
+
+      {showUpdate ? (
+        <div className="notice" role="status">
+          <span>A newer helper comes with this version of Vigil. Update it to see open ports for every process.</span>
+          <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
+            {installing ? "Updating…" : "Update Helper…"}
+          </button>
+          <button type="button" className="push small" onClick={() => setUpdateHidden(true)}>
             Not Now
           </button>
         </div>

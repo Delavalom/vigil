@@ -18,9 +18,15 @@ export interface ProcessRow {
   memory: number | null;
   realMemory: number | null;
   peakMemory: number | null;
+  /** Bytes of this process's memory held compressed. */
+  compressed: number | null;
+  /** Mach ports the process holds; needs the helper for most processes. */
+  ports: number | null;
   energyImpact: number | null;
   powerW: number | null;
   preventingSleep: boolean;
+  /** True while macOS has the app napping (App Nap). */
+  appNap: boolean | null;
   diskRead: number | null;
   diskWritten: number | null;
   diskReadRate: number | null;
@@ -123,6 +129,7 @@ export interface Live {
   power12h: Record<string, number>;
   recentApps: string[];
   helperConnected: boolean;
+  helperOutdated: boolean;
   netBackend: string;
   hidden: number;
   unreadAlerts: number;
@@ -264,6 +271,7 @@ export interface HelperInfo {
   status: "installed" | "notRunning" | "notInstalled";
   version: string | null;
   connected: boolean;
+  bundled: string;
 }
 
 export interface ProcessDetail {

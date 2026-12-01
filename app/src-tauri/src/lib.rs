@@ -5,6 +5,7 @@ mod commands;
 mod mac;
 mod menu;
 mod notify;
+mod selftest;
 mod settings;
 mod tray;
 
@@ -73,7 +74,8 @@ pub fn run() {
             app.on_menu_event(|app, ev| menu::handle(app, ev));
             tray::create(&handle, settings.menu_bar_extra)?;
             notify::init(&handle);
-            collector::spawn(handle, shared.clone());
+            collector::spawn(handle.clone(), shared.clone());
+            selftest::start(handle, shared.clone());
             Ok(())
         })
         .on_window_event(|window, event| {

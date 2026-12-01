@@ -68,7 +68,7 @@ fn leak_fires_on_steady_growth_only() {
     let mut fired = Vec::new();
     for i in 0..200 {
         let at = 1000.0 + i as f64 * 5.0;
-        let leak = row(1, "Leaky", 1.0, 200_000_000 + i as u64 * 8_000_000);
+        let leak = row(3, "Leaky", 1.0, 200_000_000 + i as u64 * 8_000_000);
         let saw = row(2, "Saw", 1.0, 500_000_000 + (i % 10) as u64 * 300_000_000);
         fired.extend(run(&mut e, at, &[leak, saw], &sys, None));
     }
@@ -89,8 +89,10 @@ fn heat_names_busiest_app_and_protects_system() {
     assert_eq!(hot.len(), 1);
     assert_eq!(hot[0].name.as_deref(), Some("Blender"));
     assert!(!hot[0].fixes.is_empty());
-    let ws_runaway = fired.iter().find(|a| a.kind == AlertKind::RunawayCpu && a.name.as_deref() == Some("WindowServer")).unwrap();
-    assert!(ws_runaway.fixes.is_empty(), "WindowServer never gets a quit button");
+    assert!(
+        !fired.iter().any(|a| a.name.as_deref() == Some("WindowServer")),
+        "no per-app alert for WindowServer: there is nothing to press"
+    );
 }
 
 #[test]
@@ -141,4 +143,15 @@ fn nested_helpers_cannot_be_restarted() {
     assert_eq!(AlertEngine::fixes_for(&r), vec![Fix::Quit, Fix::ForceQuit]);
     r.path = Some("/Applications/Mail.app/Contents/MacOS/Mail".into());
     assert_eq!(AlertEngine::fixes_for(&r), vec![Fix::Quit, Fix::ForceQuit, Fix::Restart]);
+}
+
+#[test]
+fn no_per_app_alerts_for_system_processes() {
+    // kernel_task at full speed for ten minutes: nothing anyone can quit.
+    let mut e = AlertEngine::new(AlertConfig::default());
+    let sys = SystemSnapshot::default();
+    let mut k = row(0, "kernel_task", 400.0, 1);
+    k.path = None;
+    let fired: usize = (0..120).map(|i| run(&mut e, 1000.0 + i as f64 * 5.0, &[k.clone()], &sys, None).len()).sum();
+    assert_eq!(fired, 0);
 }

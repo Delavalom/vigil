@@ -36,6 +36,10 @@ impl Settings {
             self.update_interval_s = 2.0;
         }
         self.history_days = self.history_days.clamp(1.0, 30.0);
+        // 0.1 saved the old default of 10^9 bytes, which the form showed as 0.93 GB.
+        if self.alerts.leak_growth_bytes == 1_000_000_000 {
+            self.alerts.leak_growth_bytes = 1 << 30;
+        }
         self
     }
 }
