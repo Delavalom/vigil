@@ -4271,7 +4271,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vigil"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4298,7 +4298,7 @@ dependencies = [
 
 [[package]]
 name = "vigil-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "core-foundation 0.10.1",
@@ -4324,7 +4324,7 @@ dependencies = [
 
 [[package]]
 name = "vigil-history"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "libc",
@@ -4337,7 +4337,7 @@ dependencies = [
 
 [[package]]
 name = "vigil-netstat"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "block2",
@@ -4349,7 +4349,7 @@ dependencies = [
 
 [[package]]
 name = "vigil-sensors"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "core-foundation 0.10.1",

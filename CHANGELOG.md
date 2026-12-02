@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Vigil opens on a new Overview: a one-line answer to "is my Mac OK?", any open alerts with their fixes, a card per resource with its top apps, and the last 24 hours.
+- A sidebar replaces the tabs. Each view shows its live number, and the sidebar can be hidden from the toolbar.
+- Helper processes count toward their app on the Overview, so Chrome's renderers count as Chrome.
+- Alerts is now a page in the sidebar. View menu: Overview is ⌘0, Alerts is ⌘8.
+
 ## 0.3.0
 
 - Vigil now updates itself from GitHub Releases. Turn it off in Settings → General → Updates.
