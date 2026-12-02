@@ -8,6 +8,7 @@ mod notify;
 mod selftest;
 mod settings;
 mod tray;
+mod updates;
 
 use std::sync::Arc;
 
@@ -38,7 +39,9 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
+        .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             commands::live,
             commands::recent_ticks,
@@ -66,6 +69,9 @@ pub fn run() {
             commands::helper_uninstall,
             commands::context_menu,
             commands::set_view_menu,
+            commands::update_status,
+            commands::check_update,
+            commands::install_update,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -75,6 +81,7 @@ pub fn run() {
             tray::create(&handle, settings.menu_bar_extra)?;
             notify::init(&handle);
             collector::spawn(handle.clone(), shared.clone());
+            updates::spawn(handle.clone(), shared.clone());
             selftest::start(handle, shared.clone());
             Ok(())
         })

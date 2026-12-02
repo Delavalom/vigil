@@ -1,16 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type {
-  AlertRecord,
-  HelperInfo,
-  Insight,
-  Live,
-  ProcAggregate,
-  ProcPoint,
-  ProcessDetail,
-  Settings,
-  SystemPoint,
-  Tick,
-} from "./types";
+import type { AlertRecord, HelperInfo, Insight, Live, ProcAggregate, ProcPoint, ProcessDetail, Settings, SystemPoint, Tick, UpdateStatus } from "./types";
 
 export const api = {
   live: () => invoke<Live | null>("live"),
@@ -44,4 +33,7 @@ export const api = {
   contextMenu: (pid: number, name: string, isApp: boolean, path: string | null) =>
     invoke<void>("context_menu", { pid, name, isApp, path }),
   setViewMenu: (filter: string, tab: string) => invoke<void>("set_view_menu", { filter, tab }),
+  updateStatus: () => invoke<UpdateStatus>("update_status"),
+  checkUpdate: () => invoke<UpdateStatus>("check_update"),
+  installUpdate: () => invoke<void>("install_update"),
 };

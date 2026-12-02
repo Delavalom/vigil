@@ -264,7 +264,17 @@ export interface Settings {
   menuBarExtra: boolean;
   launchAtLogin: boolean;
   notifications: boolean;
+  autoUpdate: boolean;
   alerts: AlertConfig;
+}
+
+export interface UpdateStatus {
+  current: string;
+  available: { version: string; notes: string | null } | null;
+  /** Unix seconds of the last finished check. */
+  checkedAt: number | null;
+  error: string | null;
+  installing: boolean;
 }
 
 export interface HelperInfo {

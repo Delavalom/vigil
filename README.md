@@ -7,7 +7,23 @@ hot from 2:05 to 3:40 PM; Xcode used 61% of the energy"), and warns you when an
 app runs away, leaks memory, or heats the Mac, with Quit, Restart and Force Quit
 right in the alert.
 
-macOS 14 or later, Apple Silicon.
+macOS 14 or later, Apple Silicon. Free and open source (MIT).
+
+## Install
+
+1. Download `Vigil-<version>.dmg` from the
+   [latest release](https://github.com/Delavalom/vigil/releases/latest).
+2. Open it and drag **Vigil** onto **Applications**.
+3. Open Vigil from Applications. To see system processes too, click
+   **Install Helper…** and enter your password once.
+
+Vigil updates itself from this repository's releases (Settings → General →
+Updates). Each update is signed, and Vigil checks the signature before it
+installs anything.
+
+If a release is marked *pre-release*, it isn't notarized by Apple yet. macOS
+will say it can't check the app. Open **System Settings → Privacy & Security**,
+scroll down and click **Open Anyway**.
 
 ## Layout
 
@@ -64,14 +80,26 @@ open afterwards.
 ## Release
 
 ```sh
-scripts/release.sh          # Developer ID signing, hardened runtime, notarized app + DMG
-scripts/release.sh --dev    # Apple Development signing only, to test the hardened runtime
+scripts/release.sh --publish           # Developer ID, notarized, published to GitHub Releases
+scripts/release.sh --adhoc --publish   # no Apple certificate yet: ad-hoc signed pre-release
+scripts/release.sh                     # build and check only, nothing published
+scripts/release.sh --dev               # Apple Development signing, to test the hardened runtime
 ```
 
-It notarizes with the App Store Connect API key from `~/.asc/config.json`. It
-needs a **Developer ID Application** certificate, and only the Account Holder
-can make one: Xcode → Settings → Accounts → Manage Certificates → + → Developer ID
-Application.
+Bump `version` in `app/src-tauri/tauri.conf.json` (and `Cargo.toml`,
+`app/package.json`) and add a section to `CHANGELOG.md` first; that section
+becomes the release notes. The script uploads the DMG, `Vigil.app.tar.gz` and
+`latest.json`. Installed copies read
+`releases/latest/download/latest.json`, so publishing the release is the
+whole rollout. There is no server.
+
+- **Notarizing** uses the App Store Connect API key from `~/.asc/config.json`.
+  It needs a **Developer ID Application** certificate, which only the Account
+  Holder can make: Xcode → Settings → Accounts → Manage Certificates → + →
+  Developer ID Application.
+- **Update signing** uses `~/.config/vigil/updater.key` (its public half is
+  in `tauri.conf.json`). Keep a backup of that file. Without it, installed
+  copies can't take updates.
 
 ## The helper
 
@@ -82,8 +110,9 @@ for an administrator password once. It answers only the user who installed it.
 When a newer helper ships inside the app, Vigil shows **Update Helper…**.
 
 Ports need a task port for the process. The helper asks for the inspect port
-first, then the full task port. macOS refuses both for some processes, and
-those rows show "–".
+first, then the full task port. Even as root, macOS refuses both for Apple's
+own processes and for apps built with the hardened runtime, so most rows show
+"–". Activity Monitor gets them through a private Apple entitlement.
 
 ## Data
 
@@ -92,5 +121,5 @@ and is kept for 7 days by default (Settings → General).
 
 ## Not done yet
 
-- Developer ID certificate (Account Holder step above), then the first notarized build.
-- Auto-update: waits on where releases will be hosted.
+- Developer ID certificate (Account Holder step above), then the first notarized release.
+- Intel Macs: the sensors use Apple Silicon interfaces.

@@ -8,7 +8,7 @@ import { COLUMNS, DEFAULT_SORT, comparator } from "./lib/columns";
 import { FILTER_LABELS, canRelaunch, filterRows, matchesSearch } from "./lib/filters";
 import { useLive, useTauriEvent } from "./lib/hooks";
 import { flattenTree, type TreeRow } from "./lib/tree";
-import type { Filter, ProcessRow, Tab } from "./lib/types";
+import type { Filter, ProcessRow, Tab, UpdateStatus } from "./lib/types";
 
 type TableTab = Exclude<Tab, "history">;
 type Sort = { id: string; desc: boolean };
@@ -149,6 +149,23 @@ export function App() {
   const showNotice = !!live && live.hidden > 0 && !live.helperConnected && !noticeHidden && tab !== "history";
   const [updateHidden, setUpdateHidden] = useState(false);
   const showUpdate = !!live?.helperOutdated && !updateHidden && tab !== "history";
+  const [appUpdate, setAppUpdate] = useState<UpdateStatus | null>(null);
+  const [appUpdateHidden, setAppUpdateHidden] = useState<string | null>(null);
+  const [appUpdateError, setAppUpdateError] = useState<string | null>(null);
+  useEffect(() => {
+    api.updateStatus().then(setAppUpdate).catch(() => {});
+  }, []);
+  useTauriEvent<UpdateStatus>("update", setAppUpdate);
+  const newVersion = appUpdate?.available?.version;
+  const showAppUpdate = !!newVersion && appUpdateHidden !== newVersion;
+  const installAppUpdate = async () => {
+    setAppUpdateError(null);
+    try {
+      await api.installUpdate();
+    } catch (e) {
+      setAppUpdateError(String(e));
+    }
+  };
 
   return (
     <div className="window">
@@ -189,9 +206,21 @@ export function App() {
         </div>
       ) : null}
 
+      {showAppUpdate ? (
+        <div className="notice" role="status">
+          <span>{appUpdateError ? `The update didn’t install: ${appUpdateError}` : `Vigil ${newVersion} is available. You have ${appUpdate!.current}.`}</span>
+          <button type="button" className="push small primary" disabled={appUpdate!.installing} onClick={installAppUpdate}>
+            {appUpdate!.installing ? "Installing…" : "Install and Relaunch"}
+          </button>
+          <button type="button" className="push small" onClick={() => setAppUpdateHidden(newVersion!)}>
+            Not Now
+          </button>
+        </div>
+      ) : null}
+
       {showUpdate ? (
         <div className="notice" role="status">
-          <span>A newer helper comes with this version of Vigil. Update it to see open ports for every process.</span>
+          <span>A newer helper comes with this version of Vigil. Update it to get its latest fixes.</span>
           <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
             {installing ? "Updating…" : "Update Helper…"}
           </button>
