@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Symbol, Weight } from "./components/Symbol";
 import { api } from "./lib/api";
 import { useAsync, useTauriEvent } from "./lib/hooks";
-import type { AlertConfig, HelperInfo, Settings } from "./lib/types";
+import type { AlertConfig, HelperInfo, Settings, UpdateStatus } from "./lib/types";
 import "./styles/base.css";
 import "./styles/app.css";
 
@@ -73,6 +73,28 @@ function SettingsWindow() {
     if (h.value) setHelper(h.value);
   }, [h.value]);
   useTauriEvent<Settings>("settings", (v) => setS(v));
+  const [upd, setUpd] = useState<UpdateStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    api.updateStatus().then(setUpd).catch(() => {});
+  }, []);
+  useTauriEvent<UpdateStatus>("update", setUpd);
+  const checkNow = async () => {
+    setChecking(true);
+    try {
+      setUpd(await api.checkUpdate());
+    } finally {
+      setChecking(false);
+    }
+  };
+  const installNow = async () => {
+    setError(null);
+    try {
+      await api.installUpdate();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   useTauriEvent<string>("settings-tab", (t) => setPane(t as Pane));
 
   const save = async (next: Settings) => {
@@ -143,6 +165,29 @@ function SettingsWindow() {
                 <Line label="Notifications">
                   <input type="checkbox" role="switch" checked={s.notifications} onChange={(e) => save({ ...s, notifications: e.target.checked })} />
                 </Line>
+              </Group>
+              <Group title="Updates" footer="Vigil looks for new versions on its GitHub Releases page. Each update is signed, and Vigil checks the signature before installing it.">
+                <Line label="Check automatically">
+                  <input type="checkbox" role="switch" checked={s.autoUpdate} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} />
+                </Line>
+                <div className="form-line actions">
+                  <span className="form-label">
+                    {upd == null
+                      ? "Version"
+                      : upd.available
+                        ? `Version ${upd.available.version} is available. You have ${upd.current}.`
+                        : `Version ${upd.current}${upd.checkedAt ? (upd.error ? " · couldn’t check for updates" : " · up to date") : ""}`}
+                  </span>
+                  {upd?.available ? (
+                    <button type="button" className="push primary" disabled={upd.installing} onClick={installNow}>
+                      {upd.installing ? "Installing…" : "Install and Relaunch"}
+                    </button>
+                  ) : (
+                    <button type="button" className="push" disabled={checking} onClick={checkNow}>
+                      {checking ? "Checking…" : "Check Now"}
+                    </button>
+                  )}
+                </div>
               </Group>
             </>
           ) : null}

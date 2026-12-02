@@ -400,3 +400,18 @@ pub async fn context_menu(app: AppHandle, window: tauri::Window, pid: i32, name:
 pub fn set_view_menu(app: AppHandle, filter: String, tab: String) {
     crate::menu::sync_view(&app, &filter, &tab);
 }
+
+#[tauri::command]
+pub fn update_status(app: AppHandle) -> crate::updates::UpdateStatus {
+    crate::updates::status(&app)
+}
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Res<crate::updates::UpdateStatus> {
+    Ok(crate::updates::check(&app).await)
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Res<()> {
+    crate::updates::install(&app).await
+}

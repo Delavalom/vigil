@@ -95,6 +95,7 @@ pub fn install_script(helper_binary: &Path, uid: u32) -> String {
 /bin/mkdir -p /Library/PrivilegedHelperTools
 /bin/rm -f {BINARY_PATH}
 /usr/bin/install -o root -g wheel -m 0755 {src} {BINARY_PATH}
+/usr/bin/xattr -c {BINARY_PATH} 2>/dev/null || true
 /bin/rm -f {PLIST_PATH}
 /bin/cat > {PLIST_PATH} <<'{PLIST_DELIM}'
 {plist}{PLIST_DELIM}

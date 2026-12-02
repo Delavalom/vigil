@@ -1030,6 +1030,10 @@
   gap: 8px;
 }
 
+.form-line.actions > .form-label {
+  margin-right: auto;
+}
+
 .form-label {
   display: flex;
   flex-direction: column;

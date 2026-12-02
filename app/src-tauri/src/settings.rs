@@ -14,6 +14,8 @@ pub struct Settings {
     pub menu_bar_extra: bool,
     pub launch_at_login: bool,
     pub notifications: bool,
+    /// Look for a new version on GitHub every few hours.
+    pub auto_update: bool,
     pub alerts: AlertConfig,
 }
 
@@ -25,6 +27,7 @@ impl Default for Settings {
             menu_bar_extra: true,
             launch_at_login: false,
             notifications: true,
+            auto_update: true,
             alerts: AlertConfig::default(),
         }
     }
@@ -81,5 +84,6 @@ mod tests {
         let parsed: Settings = serde_json::from_str(r#"{"updateIntervalS":5}"#).unwrap();
         assert_eq!(parsed.update_interval_s, 5.0);
         assert!(parsed.alerts.enabled);
+        assert!(parsed.auto_update);
     }
 }
