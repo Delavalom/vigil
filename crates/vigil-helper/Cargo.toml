@@ -1,6 +1,8 @@
 [package]
 name = "vigil-helper"
-version.workspace = true
+# Its own version: bump it only when the helper changes, because a new helper
+# version asks every user for their password to update it.
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true

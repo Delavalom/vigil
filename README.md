@@ -11,8 +11,8 @@ macOS 14 or later, Apple Silicon. Free and open source (MIT).
 
 ## Install
 
-1. Download `Vigil-<version>.dmg` from the
-   [latest release](https://github.com/Delavalom/vigil/releases/latest).
+1. Download `Vigil-<version>.dmg` from the newest release on the
+   [Releases page](https://github.com/Delavalom/vigil/releases).
 2. Open it and drag **Vigil** onto **Applications**.
 3. Open Vigil from Applications. To see system processes too, click
    **Install Helper…** and enter your password once.
@@ -107,7 +107,9 @@ macOS only lets an app read its own user's processes. Without the helper, about
 a third of the rows (WindowServer, launchd, other users) show names but no
 usage. Install it from the banner, the Vigil menu or Settings → Helper; it asks
 for an administrator password once. It answers only the user who installed it.
-When a newer helper ships inside the app, Vigil shows **Update Helper…**.
+When a newer helper ships inside the app, Vigil shows **Update Helper…**. The
+helper has its own version in `crates/vigil-helper/Cargo.toml`; bump it only
+when the helper changes, since each new helper version asks for the password.
 
 Ports need a task port for the process. The helper asks for the inspect port
 first, then the full task port. Even as root, macOS refuses both for Apple's
