@@ -324,5 +324,7 @@ export interface Usage {
   messages_received: number | null;
 }
 
-export type Tab = "cpu" | "memory" | "energy" | "disk" | "network" | "gpu" | "history";
+export type Tab = "overview" | "cpu" | "memory" | "energy" | "disk" | "network" | "gpu" | "history" | "alerts";
+/** The pages that show a process list. */
+export type ListTab = Exclude<Tab, "overview" | "history" | "alerts">;
 export type Filter = "all" | "tree" | "mine" | "system" | "other" | "active" | "inactive" | "windowed" | "recent";

@@ -57,8 +57,11 @@ pub fn history_oldest(shared: State<Arc<Shared>>) -> Res<Option<f64>> {
 }
 
 #[tauri::command]
-pub fn alerts(shared: State<Arc<Shared>>) -> Res<Vec<AlertRecord>> {
-    if let Ok(mut n) = shared.unread_alerts.lock() {
+pub fn alerts(shared: State<Arc<Shared>>, peek: Option<bool>) -> Res<Vec<AlertRecord>> {
+    // `peek` reads without marking them seen (the sidebar badge and Overview).
+    if !peek.unwrap_or(false)
+        && let Ok(mut n) = shared.unread_alerts.lock()
+    {
         *n = 0;
     }
     let since = vigil_core::time::now_unix() - 7.0 * 86400.0;

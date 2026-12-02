@@ -1,5 +1,5 @@
 import * as f from "./format";
-import type { Live, ProcessRow, Tab } from "./types";
+import type { ListTab, Live, ProcessRow } from "./types";
 
 export interface Column {
   id: string;
@@ -42,7 +42,7 @@ const GPU = num("gpu", "% GPU", 72, (r) => r.gpuPct, (v) => f.percent(v));
 const GPU_TIME = num("gpuTime", "GPU Time", 96, (r) => r.gpuTimeS, f.cpuTime);
 const CPU = num("cpu", "% CPU", 74, (r) => r.cpuPct, (v) => f.percent(v));
 
-export const COLUMNS: Record<Exclude<Tab, "history">, Column[]> = {
+export const COLUMNS: Record<ListTab, Column[]> = {
   cpu: [
     NAME,
     CPU,
@@ -118,7 +118,7 @@ export const COLUMNS: Record<Exclude<Tab, "history">, Column[]> = {
   gpu: [NAME, GPU, GPU_TIME, CPU, num("watts", "Power", 76, (r) => r.powerW, (v) => (v == null ? "–" : f.watts(v))), KIND, PID, USER],
 };
 
-export const DEFAULT_SORT: Record<Exclude<Tab, "history">, string> = {
+export const DEFAULT_SORT: Record<ListTab, string> = {
   cpu: "cpu",
   memory: "memory",
   energy: "energy",

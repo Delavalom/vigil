@@ -91,3 +91,16 @@ export function watts(w: number | null | undefined): string {
   if (w == null) return "–";
   return w >= 10 ? `${w.toFixed(1)} W` : `${w.toFixed(2)} W`;
 }
+
+/** Short sizes for tight places: "13.6 GB", "478 MB", "96 KB". */
+export function short(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "–";
+  if (n < KB) return `${Math.round(n)} B`;
+  let v = n;
+  let i = 0;
+  while (v >= KB && i < UNITS.length - 1) {
+    v /= KB;
+    i++;
+  }
+  return `${i >= 3 && v < 100 ? v.toFixed(1) : Math.round(v)} ${UNITS[i]}`;
+}

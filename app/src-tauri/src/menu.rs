@@ -25,6 +25,7 @@ pub const FILTERS: &[(&str, &str)] = &[
 ];
 
 pub const TABS: &[(&str, &str, &str)] = &[
+    ("overview", "Overview", "CmdOrCtrl+0"),
     ("cpu", "CPU", "CmdOrCtrl+1"),
     ("memory", "Memory", "CmdOrCtrl+2"),
     ("energy", "Energy", "CmdOrCtrl+3"),
@@ -32,6 +33,7 @@ pub const TABS: &[(&str, &str, &str)] = &[
     ("network", "Network", "CmdOrCtrl+5"),
     ("gpu", "GPU & Sensors", "CmdOrCtrl+6"),
     ("history", "History", "CmdOrCtrl+7"),
+    ("alerts", "Alerts", "CmdOrCtrl+8"),
 ];
 
 const INTERVALS: &[(f64, &str)] = &[(1.0, "Very Often (1 sec)"), (2.0, "Often (2 sec)"), (5.0, "Normally (5 sec)")];

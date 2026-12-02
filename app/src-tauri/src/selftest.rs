@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::collector::Shared;
 
-const TABS: [&str; 7] = ["cpu", "memory", "energy", "disk", "network", "gpu", "history"];
+const TABS: [&str; 9] = ["overview", "cpu", "memory", "energy", "disk", "network", "gpu", "history", "alerts"];
 const TEST_APP: &str = "Calculator";
 
 pub fn start(app: AppHandle, shared: Arc<Shared>) {
@@ -150,15 +150,11 @@ fn snapshots(app: &AppHandle, dir: &Path) -> Value {
         sleep(800);
         for tab in TABS {
             emit_menu(app, "tab", Some(tab));
-            sleep(if tab == "history" { 3500 } else { 1500 });
+            sleep(if tab == "history" || tab == "overview" { 3500 } else { 1500 });
             shot(&main, dir, &format!("{look}-main-{tab}"), &mut files);
         }
-        emit_menu(app, "tab", Some("cpu"));
-        emit_menu(app, "alerts", None);
-        sleep(1200);
-        shot(&main, dir, &format!("{look}-alerts"), &mut files);
-        let _ = main.eval("location.reload()");
-        sleep(2500);
+        emit_menu(app, "tab", Some("overview"));
+        sleep(800);
 
         let _ = crate::open_settings_window(app);
         sleep(2500);
@@ -249,8 +245,9 @@ fn settings(app: &AppHandle, shared: &Arc<Shared>) -> Value {
     let _ = apply(&|s| s.menu_bar_extra = false);
     sleep(700);
     let off = status_items();
-    // Each pair is (on screen, all); with a crowded menu bar the icon may sit behind the notch.
-    out.insert("menuBar".into(), json!({ "whenOn": [on.0, on.1], "whenOff": [off.0, off.1], "pass": on.0 == off.0 + 1 }));
+    // Each pair is (on screen, all). With a crowded menu bar the icon sits
+    // behind the notch and isn't on screen, so the check counts all windows.
+    out.insert("menuBar".into(), json!({ "whenOn": [on.0, on.1], "whenOff": [off.0, off.1], "pass": on.1 == off.1 + 1 }));
 
     let r = apply(&|s| s.launch_at_login = true);
     let enabled = app.autolaunch().is_enabled().unwrap_or(false);

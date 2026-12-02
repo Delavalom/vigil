@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import * as f from "../lib/format";
 import { useTicks } from "../lib/hooks";
-import type { Live, Tab, Tick } from "../lib/types";
+import type { ListTab, Live, Tick } from "../lib/types";
 import { Graph } from "./Graph";
 
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
@@ -28,7 +28,7 @@ const pick = (ticks: Tick[], k: keyof Tick) => ticks.map((t) => (t[k] as number 
 const PRESSURE_COLOR: Record<number, string> = { 1: "var(--green)", 2: "var(--yellow)", 4: "var(--red)" };
 
 /** The strip under the table, one layout per tab, like Activity Monitor. */
-export function BottomPanel({ tab, live }: { tab: Exclude<Tab, "history">; live: Live }) {
+export function BottomPanel({ tab, live }: { tab: ListTab; live: Live }) {
   const ticks = useTicks();
   const s = live.system;
   const sn = live.sensors;

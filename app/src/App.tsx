@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertsView, useAlerts } from "./components/Alerts";
 import { BottomPanel } from "./components/BottomPanel";
 import { HistoryView } from "./components/HistoryView";
+import { Overview } from "./components/Overview";
 import { ProcessTable } from "./components/ProcessTable";
+import { Sidebar } from "./components/Sidebar";
 import { Toolbar } from "./components/Toolbar";
 import { api } from "./lib/api";
 import { COLUMNS, DEFAULT_SORT, comparator } from "./lib/columns";
 import { FILTER_LABELS, canRelaunch, filterRows, matchesSearch } from "./lib/filters";
 import { useLive, useTauriEvent } from "./lib/hooks";
 import { flattenTree, type TreeRow } from "./lib/tree";
-import type { Filter, ProcessRow, Tab, UpdateStatus } from "./lib/types";
+import { count } from "./lib/format";
+import type { Filter, ListTab, ProcessRow, Tab, UpdateStatus } from "./lib/types";
 
-type TableTab = Exclude<Tab, "history">;
 type Sort = { id: string; desc: boolean };
 
-const TABS: Tab[] = ["cpu", "memory", "energy", "disk", "network", "gpu", "history"];
+const LIST_TABS: ListTab[] = ["cpu", "memory", "energy", "disk", "network", "gpu"];
+const TABS: Tab[] = ["overview", ...LIST_TABS, "history", "alerts"];
+const isList = (t: Tab): t is ListTab => (LIST_TABS as Tab[]).includes(t);
+const TITLES: Record<Tab, string> = {
+  overview: "Overview",
+  cpu: "CPU",
+  memory: "Memory",
+  energy: "Energy",
+  disk: "Disk",
+  network: "Network",
+  gpu: "GPU & Sensors",
+  history: "History",
+  alerts: "Alerts",
+};
 const FILTERS = Object.keys(FILTER_LABELS) as Filter[];
 
 function stored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -32,25 +48,27 @@ function store(key: string, v: string) {
   }
 }
 
-const initialSort = (): Record<TableTab, Sort> => {
-  const out = {} as Record<TableTab, Sort>;
-  for (const t of Object.keys(DEFAULT_SORT) as TableTab[]) out[t] = { id: DEFAULT_SORT[t], desc: true };
+const initialSort = (): Record<ListTab, Sort> => {
+  const out = {} as Record<ListTab, Sort>;
+  for (const t of Object.keys(DEFAULT_SORT) as ListTab[]) out[t] = { id: DEFAULT_SORT[t], desc: true };
   return out;
 };
 
 export function App() {
   const live = useLive();
-  const [tab, setTab] = useState<Tab>(() => stored("tab", TABS, "cpu"));
+  const [tab, setTab] = useState<Tab>(() => stored("tab", TABS, "overview"));
+  const [sidebar, setSidebar] = useState(() => stored("sidebar", ["shown", "hidden"] as const, "shown") === "shown");
+  const alerts = useAlerts(true);
   const [filter, setFilter] = useState<Filter>(() => stored("filter", FILTERS, "all"));
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState(initialSort);
   const [selected, setSelected] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
-  const [alertsOpen, setAlertsOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [noticeHidden, setNoticeHidden] = useState(() => stored("helper-notice", ["hidden", "shown"] as const, "shown") === "hidden");
   const searchRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => store("sidebar", sidebar ? "shown" : "hidden"), [sidebar]);
   useEffect(() => {
     store("tab", tab);
     store("filter", filter);
@@ -58,7 +76,7 @@ export function App() {
   }, [tab, filter]);
 
   const rows: TreeRow[] = useMemo(() => {
-    if (!live || tab === "history") return [];
+    if (!live || !isList(tab)) return [];
     const cols = COLUMNS[tab];
     const s = sort[tab];
     const col = cols.find((c) => c.id === s.id) ?? cols[0];
@@ -95,11 +113,11 @@ export function App() {
         if (m.value && TABS.includes(m.value as Tab)) setTab(m.value as Tab);
         break;
       case "find":
-        if (tabRef.current === "history") setTab("cpu");
+        if (!isList(tabRef.current)) setTab("cpu");
         requestAnimationFrame(() => searchRef.current?.focus());
         break;
       case "alerts":
-        setAlertsOpen(true);
+        setTab("alerts");
         break;
       case "proc:quit":
         quit(cur);
@@ -122,7 +140,7 @@ export function App() {
   tabRef.current = tab;
 
   const onSort = (id: string) => {
-    if (tab === "history") return;
+    if (!isList(tab)) return;
     const col = COLUMNS[tab].find((c) => c.id === id)!;
     setSort((s) => ({ ...s, [tab]: s[tab].id === id ? { id, desc: !s[tab].desc } : { id, desc: col.desc } }));
   };
@@ -146,9 +164,9 @@ export function App() {
     }
   };
 
-  const showNotice = !!live && live.hidden > 0 && !live.helperConnected && !noticeHidden && tab !== "history";
+  const showNotice = !!live && live.hidden > 0 && !live.helperConnected && !noticeHidden && isList(tab);
   const [updateHidden, setUpdateHidden] = useState(false);
-  const showUpdate = !!live?.helperOutdated && !updateHidden && tab !== "history";
+  const showUpdate = !!live?.helperOutdated && !updateHidden && tab !== "history" && tab !== "alerts";
   const [appUpdate, setAppUpdate] = useState<UpdateStatus | null>(null);
   const [appUpdateHidden, setAppUpdateHidden] = useState<string | null>(null);
   const [appUpdateError, setAppUpdateError] = useState<string | null>(null);
@@ -167,97 +185,132 @@ export function App() {
     }
   };
 
+  const subtitle =
+    tab === "overview"
+      ? live
+        ? `${count(live.system.processes)} processes`
+        : ""
+      : tab === "history"
+        ? "What your Mac did"
+        : tab === "alerts"
+          ? "What Vigil noticed"
+          : FILTER_LABELS[filter];
+  const onSearch = (q: string) => {
+    setSearch(q);
+    if (q && !isList(tab)) setTab("cpu");
+  };
+
   return (
-    <div className="window">
-      <Toolbar
-        tab={tab}
-        onTab={setTab}
-        filter={filter}
-        search={search}
-        onSearch={setSearch}
-        searchRef={searchRef}
-        canAct={!!selectedRow}
-        onStop={() => quit(selectedRow)}
-        onInfo={() => inspect(selectedRow)}
-        onMore={() => more(selectedRow)}
-        alertsOpen={alertsOpen}
-        onAlertsOpen={setAlertsOpen}
-        unread={live?.unreadAlerts ?? 0}
-      />
+    <div className={`window ${sidebar ? "with-sidebar" : ""}`}>
+      {sidebar ? <Sidebar tab={tab} onTab={setTab} live={live} activeAlerts={alerts.active.length} unread={live?.unreadAlerts ?? 0} /> : null}
+      <div className="column">
+        <Toolbar
+          title={TITLES[tab]}
+          subtitle={subtitle}
+          sidebar={sidebar}
+          onSidebar={() => setSidebar((v) => !v)}
+          actions={isList(tab)}
+          canAct={!!selectedRow}
+          onStop={() => quit(selectedRow)}
+          onInfo={() => inspect(selectedRow)}
+          onMore={() => more(selectedRow)}
+          showSearch={isList(tab) || tab === "overview"}
+          search={search}
+          onSearch={onSearch}
+          searchRef={searchRef}
+        />
 
-      {showNotice ? (
-        <div className="notice" role="status">
-          <span>
-            Usage for <span className="num">{live!.hidden}</span> processes owned by the system or other users is hidden. Vigil needs its helper to read them.
-          </span>
-          <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
-            {installing ? "Installing…" : "Install Helper…"}
-          </button>
-          <button
-            type="button"
-            className="push small"
-            onClick={() => {
-              setNoticeHidden(true);
-              store("helper-notice", "hidden");
-            }}
-          >
-            Not Now
-          </button>
-        </div>
-      ) : null}
+        {showNotice ? (
+          <div className="notice" role="status">
+            <span>
+              Usage for <span className="num">{live!.hidden}</span> processes owned by the system or other users is hidden. Vigil needs its helper to read them.
+            </span>
+            <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
+              {installing ? "Installing…" : "Install Helper…"}
+            </button>
+            <button
+              type="button"
+              className="push small"
+              onClick={() => {
+                setNoticeHidden(true);
+                store("helper-notice", "hidden");
+              }}
+            >
+              Not Now
+            </button>
+          </div>
+        ) : null}
 
-      {showAppUpdate ? (
-        <div className="notice" role="status">
-          <span>{appUpdateError ? `The update didn’t install: ${appUpdateError}` : `Vigil ${newVersion} is available. You have ${appUpdate!.current}.`}</span>
-          <button type="button" className="push small primary" disabled={appUpdate!.installing} onClick={installAppUpdate}>
-            {appUpdate!.installing ? "Installing…" : "Install and Relaunch"}
-          </button>
-          <button type="button" className="push small" onClick={() => setAppUpdateHidden(newVersion!)}>
-            Not Now
-          </button>
-        </div>
-      ) : null}
+        {showAppUpdate ? (
+          <div className="notice" role="status">
+            <span>{appUpdateError ? `The update didn’t install: ${appUpdateError}` : `Vigil ${newVersion} is available. You have ${appUpdate!.current}.`}</span>
+            <button type="button" className="push small primary" disabled={appUpdate!.installing} onClick={installAppUpdate}>
+              {appUpdate!.installing ? "Installing…" : "Install and Relaunch"}
+            </button>
+            <button type="button" className="push small" onClick={() => setAppUpdateHidden(newVersion!)}>
+              Not Now
+            </button>
+          </div>
+        ) : null}
 
-      {showUpdate ? (
-        <div className="notice" role="status">
-          <span>A newer helper comes with this version of Vigil. Update it to get its latest fixes.</span>
-          <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
-            {installing ? "Updating…" : "Update Helper…"}
-          </button>
-          <button type="button" className="push small" onClick={() => setUpdateHidden(true)}>
-            Not Now
-          </button>
-        </div>
-      ) : null}
+        {showUpdate ? (
+          <div className="notice" role="status">
+            <span>A newer helper comes with this version of Vigil. Update it to get its latest fixes.</span>
+            <button type="button" className="push small primary" disabled={installing} onClick={installHelper}>
+              {installing ? "Updating…" : "Update Helper…"}
+            </button>
+            <button type="button" className="push small" onClick={() => setUpdateHidden(true)}>
+              Not Now
+            </button>
+          </div>
+        ) : null}
 
-      {!live ? (
-        <main className="loading" aria-busy>
-          <span className="spinner" aria-hidden />
-          <span className="secondary">Reading processes…</span>
-        </main>
-      ) : tab === "history" ? (
-        <main className="content">
-          <HistoryView />
-        </main>
-      ) : (
-        <main className="content">
-          <ProcessTable
-            live={live}
-            rows={rows}
-            columns={COLUMNS[tab]}
-            sortId={sort[tab].id}
-            sortDesc={sort[tab].desc}
-            onSort={onSort}
-            selected={selected}
-            onSelect={setSelected}
-            onOpen={(r) => inspect(r)}
-            onToggle={onToggle}
-            tree={filter === "tree"}
-            emptyText={search ? `No processes match “${search}”.` : "No processes."}
-          />
-          <BottomPanel tab={tab} live={live} />
-        </main>
-      )}
+        {!live ? (
+          <main className="loading" aria-busy>
+            <span className="spinner" aria-hidden />
+            <span className="secondary">Reading processes…</span>
+          </main>
+        ) : tab === "overview" ? (
+          <main className="content scroll">
+            <Overview
+              live={live}
+              alerts={alerts}
+              onTab={setTab}
+              onFind={(t, q) => {
+                setSearch(q);
+                setFilter((cur) => (cur === "all" || cur === "tree" ? cur : "all"));
+                setTab(t);
+              }}
+            />
+          </main>
+        ) : tab === "history" ? (
+          <main className="content">
+            <HistoryView />
+          </main>
+        ) : tab === "alerts" ? (
+          <main className="content scroll">
+            <AlertsView onChange={alerts.reload} />
+          </main>
+        ) : (
+          <main className="content">
+            <ProcessTable
+              live={live}
+              rows={rows}
+              columns={COLUMNS[tab]}
+              sortId={sort[tab].id}
+              sortDesc={sort[tab].desc}
+              onSort={onSort}
+              selected={selected}
+              onSelect={setSelected}
+              onOpen={(r) => inspect(r)}
+              onToggle={onToggle}
+              tree={filter === "tree"}
+              emptyText={search ? `No processes match “${search}”.` : "No processes."}
+            />
+            <BottomPanel tab={tab} live={live} />
+          </main>
+        )}
+      </div>
     </div>
   );
 }
