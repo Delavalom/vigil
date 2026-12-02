@@ -68,7 +68,7 @@ The bundled app can check itself and quit:
 VIGIL_SELF_TEST=/tmp/vigil-check target/release/bundle/macos/Vigil.app/Contents/MacOS/vigil
 ```
 
-It saves a PNG of every tab, the alerts popover, each Settings pane and the
+It saves a PNG of every sidebar page (Overview, each list, History, Alerts), each Settings pane and the
 Inspector in light and dark (WebKit's own snapshot, so no Screen Recording
 permission is needed). It turns the menu bar icon, Open at login and the update
 interval on and off and checks the real effect, then runs Restart, Quit (through

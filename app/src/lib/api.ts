@@ -11,7 +11,8 @@ export const api = {
   historyMoment: (at: number) => invoke<ProcPoint[]>("history_moment", { at }),
   historyInsights: (from: number, to: number) => invoke<Insight[]>("history_insights", { from, to }),
   historyOldest: () => invoke<number | null>("history_oldest"),
-  alerts: () => invoke<AlertRecord[]>("alerts"),
+  /** `peek` reads without marking alerts as seen. */
+  alerts: (peek = false) => invoke<AlertRecord[]>("alerts", { peek }),
   resolveAlert: (id: number, resolution: string) => invoke<void>("resolve_alert", { id, resolution }),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (value: Settings) => invoke<Settings>("set_settings", { value }),

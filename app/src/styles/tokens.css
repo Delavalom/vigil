@@ -31,6 +31,7 @@
   --blue: #007aff;
   --teal: #30b0c7;
   --purple: #af52de;
+  --pink: #ff2d55;
 
   --glass: rgb(255 255 255 / 0.72);
   --glass-strong: rgb(255 255 255 / 0.9);
@@ -45,6 +46,11 @@
   --panel: #f6f6f6;
   --graph-bg: #ffffff;
   --graph-grid: rgb(0 0 0 / 0.07);
+  --sidebar-bg: #e8e8ea;
+  --sidebar-on: rgb(0 0 0 / 0.08);
+  --page-bg: #f5f5f7;
+  --card-bg: #ffffff;
+  --card-edge: 0 0 0 0.5px rgb(0 0 0 / 0.1);
 
   --z-table-header: 10;
   --z-toolbar: 20;
@@ -73,6 +79,7 @@
     --blue: #0a84ff;
     --teal: #40c8e0;
     --purple: #bf5af2;
+    --pink: #ff375f;
     --glass: rgb(58 58 60 / 0.6);
     --glass-strong: rgb(58 58 60 / 0.86);
     --popover-bg: #2c2c2e;
@@ -85,6 +92,11 @@
     --panel: #262626;
     --graph-bg: #1b1b1b;
     --graph-grid: rgb(255 255 255 / 0.08);
+    --sidebar-bg: #252527;
+    --sidebar-on: rgb(255 255 255 / 0.1);
+    --page-bg: #1c1c1e;
+    --card-bg: #2a2a2c;
+    --card-edge: 0 0 0 0.5px rgb(255 255 255 / 0.1);
   }
 }
 
@@ -109,8 +121,8 @@
     --yellow: -apple-system-yellow;
     --green: -apple-system-green;
     --blue: -apple-system-blue;
-    --teal: -apple-system-teal;
     --purple: -apple-system-purple;
+    --pink: -apple-system-pink;
   }
 }
 
