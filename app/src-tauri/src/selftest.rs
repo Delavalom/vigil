@@ -145,6 +145,16 @@ fn snapshots(app: &AppHandle, dir: &Path) -> Value {
     let mut files = Vec::new();
     let Some(main) = app.get_webview_window("main") else { return json!({ "error": "no main window" }) };
     crate::tray::show_main(app);
+    // VIGIL_SELF_TEST_SIZE=1280x860 snapshots at another window size (README screenshots).
+    if let Some((w, h)) = std::env::var("VIGIL_SELF_TEST_SIZE").ok().and_then(|v| {
+        let (w, h) = v.split_once('x')?;
+        Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
+    }) {
+        let _ = main.set_size(tauri::LogicalSize::new(w, h));
+        let _ = main.center();
+        // Let the live graphs fill in before the pictures are taken.
+        sleep(60_000);
+    }
     for (look, dark) in [("light", false), ("dark", true)] {
         set_appearance(app, dark);
         sleep(800);

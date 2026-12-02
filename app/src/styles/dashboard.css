@@ -264,7 +264,7 @@ button.link {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 4px;
 }
@@ -440,4 +440,11 @@ button.link {
 
 .day-notes li.critical::before {
   background: var(--red);
+}
+
+/* Two columns when the window is narrow. */
+@media (max-width: 960px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

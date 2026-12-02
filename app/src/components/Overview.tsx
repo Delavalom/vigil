@@ -196,8 +196,9 @@ function DayStrip({ at, onOpen }: { at: number; onOpen: () => void }) {
   const pts = series.value ?? [];
   const notable = (insights.value ?? []).filter((i) => i.kind !== "quiet");
   const marks = notable
-    .filter((i) => i.kind !== "energy" && i.to > i.from)
-    .map((i) => ({ from: i.from, to: i.to, color: i.severity === "critical" ? "var(--red)" : i.severity === "warning" ? "var(--orange)" : "var(--blue)" }));
+    // Only problems get shaded; a day-long "busy" note would cover the whole strip.
+    .filter((i) => i.severity !== "info" && i.to > i.from)
+    .map((i) => ({ from: i.from, to: i.to, color: i.severity === "critical" ? "var(--red)" : "var(--orange)" }));
   const since = oldest.value != null && oldest.value > from ? oldest.value : null;
 
   return (
