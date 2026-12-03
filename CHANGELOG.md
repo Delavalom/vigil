@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Vigil uses far less memory, and no longer grows over time. Its own process stayed near 40 MB over an hour, where 0.4.0 grew from 40 MB to 92 MB and kept going.
+- Closing the window with the menu bar icon on now frees the window's memory too. Vigil in the menu bar alone uses about 50 MB in all, down from over 200 MB.
+- A hidden or covered window, the Inspector and Settings no longer receive the full process list every update.
+
 ## 0.4.0
 
 - Vigil opens on a new Overview: a one-line answer to "is my Mac OK?", any open alerts with their fixes, a card per resource with its top apps, and the last 24 hours.

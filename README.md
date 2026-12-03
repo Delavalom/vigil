@@ -156,6 +156,10 @@ VIGIL_SELF_TEST=/tmp/vigil-check target/release/bundle/macos/Vigil.app/Contents/
 
 It saves a PNG of every sidebar page (Overview, each list, History, Alerts), each Settings pane and the Inspector in light and dark (WebKit’s own snapshot, so no Screen Recording permission is needed). It turns the menu bar icon, Open at login and the update interval on and off and checks the real effect, then runs Restart, Quit (through the same call the alert buttons make) and Force Quit on Calculator. If Calculator is already open, it skips that part. `report.json` lists every result and which data sources answered.
 
+It also closes the main window with the menu bar icon on and checks that the window and its web page went away while Vigil kept recording, then opens it again from the menu bar.
+
+Set `VIGIL_SELF_TEST_SOAK=<minutes>` to finish with a memory soak: Vigil stays on the Overview and records its own footprint and that of its WebKit processes every 30 seconds. The soak fails, and the app exits with status 1, if the total grew more than 25 MB from the first to the last third of the run, after a two-minute warm-up (`VIGIL_SELF_TEST_SOAK_MB` changes the bound). The samples are in `report.json` under `soak`.
+
 Set `VIGIL_SELF_TEST_STAY=1` to keep the app open afterwards, and `VIGIL_SELF_TEST_SIZE=1280x860` to snapshot at another window size (it waits a minute first, so the live graphs fill in). The README screenshots come from that.
 
 </details>

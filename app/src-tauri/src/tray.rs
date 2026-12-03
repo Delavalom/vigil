@@ -28,15 +28,9 @@ pub fn create(app: &AppHandle, visible: bool) -> tauri::Result<()> {
         .menu(&MenuBuilder::new(app).item(&MenuItemBuilder::with_id("tray:open", "Open Vigil").build(app)?).build()?)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, ev| match ev.id().0.as_str() {
-            "tray:open" => show_main(app),
-            "tray:alerts" => {
-                show_main(app);
-                let _ = app.emit_to("main", "menu", crate::menu::MenuAction { action: "alerts".into(), value: None });
-            }
-            "tray:history" => {
-                show_main(app);
-                let _ = app.emit_to("main", "menu", crate::menu::MenuAction { action: "tab".into(), value: Some("history".into()) });
-            }
+            "tray:open" => show_main(app, None),
+            "tray:alerts" => show_main(app, Some(crate::menu::MenuAction { action: "alerts".into(), value: None })),
+            "tray:history" => show_main(app, Some(crate::menu::MenuAction { action: "tab".into(), value: Some("history".into()) })),
             "tray:quit" => app.exit(0),
             _ => {}
         })
@@ -46,12 +40,44 @@ pub fn create(app: &AppHandle, visible: bool) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn show_main(app: &AppHandle) {
+/// Shows the main window, building it again if it was closed to the menu bar,
+/// then hands it `action` (a menu command such as "go to Alerts").
+pub fn show_main(app: &AppHandle, action: Option<crate::menu::MenuAction>) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+        if let Some(a) = action {
+            let _ = app.emit_to("main", "menu", a);
+        }
+        return;
     }
+    // A new page isn't listening yet, so the action rides along in the URL.
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() else { return };
+    let mut config = config;
+    if let Some(a) = action {
+        let mut url = format!("index.html?action={}", encode(&a.action));
+        if let Some(v) = a.value {
+            url += &format!("&value={}", encode(&v));
+        }
+        config.url = tauri::WebviewUrl::App(url.into());
+    }
+    match tauri::WebviewWindowBuilder::from_config(app, &config).and_then(|b| b.build()) {
+        Ok(w) => {
+            let _ = w.set_focus();
+        }
+        Err(e) => log::warn!("open main window: {e}"),
+    }
+}
+
+/// Percent-encodes everything but ASCII letters, digits, `-`, `_` and `:`.
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b':' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 pub fn set_visible(app: &AppHandle, visible: bool) {
@@ -149,6 +175,12 @@ pub fn update(app: &AppHandle, shared: &Arc<Shared>, live: &Live) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn encodes_actions_for_the_url() {
+        assert_eq!(super::encode("proc:signal:9"), "proc:signal:9");
+        assert_eq!(super::encode("a b&c"), "a%20b%26c");
+    }
+
     #[test]
     fn renders_bars() {
         let h: std::collections::VecDeque<f64> = [0.0, 50.0, 100.0].into_iter().collect();

@@ -45,6 +45,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::live,
             commands::recent_ticks,
+            commands::watch_live,
             commands::history_series,
             commands::history_top,
             commands::history_moment,
@@ -86,29 +87,27 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the main window keeps Vigil watching from the menu bar.
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    let keep = window
-                        .app_handle()
-                        .state::<Arc<collector::Shared>>()
-                        .settings
-                        .lock()
-                        .map(|s| s.menu_bar_extra)
-                        .unwrap_or(true);
-                    if keep {
-                        api.prevent_close();
-                        let _ = window.hide();
-                    }
+            if let WindowEvent::Destroyed = event {
+                let shared = window.state::<Arc<collector::Shared>>();
+                if let Ok(mut w) = shared.live_watchers.lock() {
+                    w.remove(window.label());
                 }
             }
         })
         .build(tauri::generate_context!())
         .expect("build Vigil");
 
-    app.run(|app, event| {
-        if let RunEvent::Reopen { .. } = event {
-            tray::show_main(app);
-        }
+    app.run(|app, event| match event {
+        RunEvent::Reopen { .. } => tray::show_main(app, None),
+        // Closing the last window keeps Vigil watching from the menu bar. The
+        // window itself is closed, not hidden, so its web page (100+ MB) goes away;
+        // the tray, the Dock icon and the menus build it again.
+        RunEvent::ExitRequested { code: None, api, .. } if keeps_running(app) => api.prevent_exit(),
+        _ => {}
     });
+}
+
+/// Whether Vigil stays in the menu bar when its windows are closed.
+fn keeps_running(app: &AppHandle) -> bool {
+    app.state::<Arc<collector::Shared>>().settings.lock().map(|s| s.menu_bar_extra).unwrap_or(true)
 }

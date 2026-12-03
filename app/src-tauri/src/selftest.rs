@@ -20,6 +20,9 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::collector::Shared;
 
+mod menu_bar;
+mod soak;
+
 const TABS: [&str; 9] = ["overview", "cpu", "memory", "energy", "disk", "network", "gpu", "history", "alerts"];
 const TEST_APP: &str = "Calculator";
 
@@ -30,7 +33,9 @@ pub fn start(app: AppHandle, shared: Arc<Shared>) {
         let report = run(&app, &shared, &dir);
         let _ = std::fs::write(dir.join("report.json"), serde_json::to_string_pretty(&report).unwrap_or_default());
         if std::env::var_os("VIGIL_SELF_TEST_STAY").is_none() {
-            app.exit(0);
+            // A failed memory soak fails the run, so scripts can gate on it.
+            let soak_failed = report.pointer("/soak/pass") == Some(&json!(false));
+            app.exit(if soak_failed { 1 } else { 0 });
         }
     });
 }
@@ -59,6 +64,11 @@ fn run(app: &AppHandle, shared: &Arc<Shared>, dir: &Path) -> Value {
     out.insert("snapshots".into(), snapshots(app, dir));
     out.insert("settings".into(), settings(app, shared));
     out.insert("fixes".into(), fixes(app, shared));
+    out.insert("closeToMenuBar".into(), menu_bar::close_to_menu_bar(app, shared, dir));
+    if let Some(minutes) = std::env::var("VIGIL_SELF_TEST_SOAK").ok().and_then(|v| v.parse::<f64>().ok()) {
+        let allowed = std::env::var("VIGIL_SELF_TEST_SOAK_MB").ok().and_then(|v| v.parse().ok()).unwrap_or(soak::SOAK_ALLOWED_MB);
+        out.insert("soak".into(), soak::soak(app, minutes, allowed));
+    }
     Value::Object(out)
 }
 
@@ -144,7 +154,7 @@ fn emit_menu(app: &AppHandle, action: &str, value: Option<&str>) {
 fn snapshots(app: &AppHandle, dir: &Path) -> Value {
     let mut files = Vec::new();
     let Some(main) = app.get_webview_window("main") else { return json!({ "error": "no main window" }) };
-    crate::tray::show_main(app);
+    crate::tray::show_main(app, None);
     // VIGIL_SELF_TEST_SIZE=1280x860 snapshots at another window size (README screenshots).
     if let Some((w, h)) = std::env::var("VIGIL_SELF_TEST_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;

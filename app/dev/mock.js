@@ -7,6 +7,7 @@
   const listeners = new Map();
   let nextId = 1;
   let live = null;
+  let watching = false;
   const ticks = [];
   const now = () => Date.now() / 1000;
 
@@ -30,7 +31,8 @@
     };
     ticks.push(t);
     if (ticks.length > 300) ticks.shift();
-    for (const [id, ev] of listeners) if (ev === "live") callbacks.get(id)?.({ event: "live", id, payload: [live, t] });
+    for (const [id, ev] of listeners) if (ev === "tick") callbacks.get(id)?.({ event: "tick", id, payload: t });
+    if (watching) for (const [id, ev] of listeners) if (ev === "live") callbacks.get(id)?.({ event: "live", id, payload: live });
   }
 
   function series(from, to, n) {
@@ -52,6 +54,9 @@
   const handlers = {
     live: () => live,
     recent_ticks: () => ticks,
+    watch_live: ({ on }) => {
+      watching = on;
+    },
     history_series: ({ from, to, points }) => series(from, to, Math.min(points, 240)),
     history_insights: ({ from, to }) => [
       { kind: "hot", severity: "warning", title: "Your Mac ran hot from 2:05 to 3:40 PM", detail: "The processor reached 92 °C. Xcode used the most power then (61% of the energy).", from: from + (to - from) * 0.6, to: from + (to - from) * 0.66, name: "Xcode", path: "/Applications/Xcode.app/Contents/MacOS/Xcode" },
