@@ -5,52 +5,120 @@ import type { Live, Tick } from "./types";
 
 const MAX_TICKS = 300;
 
-/** One shared subscription to the backend's `live` event. */
-const store = (() => {
+/**
+ * One shared subscription to the backend.
+ *
+ * Every window gets the small `tick` event. The full `Live` update (every
+ * process row, a few hundred KB of JSON) is pushed only while this page has a
+ * component reading it and is visible: the store tells the backend with
+ * `watchLive`. A hidden or covered window, the inspector (which needs only the
+ * clock) and the settings window never receive it. One pull fills the page when
+ * it starts watching, so it doesn't wait for the next tick.
+ */
+export function createLiveStore(deps: {
+  live: () => Promise<Live | null>;
+  recentTicks: () => Promise<Tick[]>;
+  watch: (on: boolean) => Promise<void>;
+  onTick: (f: (t: Tick) => void) => void;
+  onLive: (f: (l: Live) => void) => void;
+  onVisible: (f: () => void) => void;
+  visible: () => boolean;
+}) {
   let live: Live | null = null;
   let ticks: Tick[] = [];
-  const subs = new Set<() => void>();
+  const tickSubs = new Set<() => void>();
+  const liveSubs = new Set<() => void>();
   let started = false;
-  const notify = () => subs.forEach((f) => f());
+  let watching = false;
+
+  const setLive = (l: Live) => {
+    if (live && l.at < live.at) return; // a late pull must not undo a newer push
+    live = l;
+    liveSubs.forEach((f) => f());
+  };
+
+  const sync = () => {
+    const want = liveSubs.size > 0 && deps.visible();
+    if (want === watching) return;
+    watching = want;
+    deps.watch(want).catch(() => {});
+    if (want) {
+      deps
+        .live()
+        .then((l) => l && setLive(l))
+        .catch(() => {});
+    }
+  };
+
   const start = () => {
     if (started) return;
     started = true;
-    api.live().then((l) => {
-      if (l && !live) {
-        live = l;
-        notify();
-      }
-    });
-    api.recentTicks().then((t) => {
+    deps.recentTicks().then((t) => {
       if (ticks.length === 0) {
-        ticks = t;
-        notify();
+        ticks = t.slice(-MAX_TICKS);
+        tickSubs.forEach((f) => f());
       }
     });
-    listen<[Live, Tick]>("live", (e) => {
-      const [l, t] = e.payload;
-      live = l;
-      ticks = ticks.length >= MAX_TICKS ? [...ticks.slice(1), t] : [...ticks, t];
-      notify();
+    deps.onTick((t) => {
+      // A new array (the snapshot must change), with one copy per tick.
+      const next = ticks.slice(ticks.length >= MAX_TICKS ? 1 : 0);
+      next.push(t);
+      ticks = next;
+      tickSubs.forEach((f) => f());
     });
+    deps.onLive((l) => watching && setLive(l));
+    deps.onVisible(sync);
   };
+
   return {
-    subscribe(f: () => void) {
+    subscribeLive(f: () => void) {
       start();
-      subs.add(f);
-      return () => subs.delete(f);
+      liveSubs.add(f);
+      sync();
+      return () => {
+        liveSubs.delete(f);
+        sync();
+      };
+    },
+    subscribeTicks(f: () => void) {
+      start();
+      tickSubs.add(f);
+      return () => {
+        tickSubs.delete(f);
+      };
     },
     live: () => live,
     ticks: () => ticks,
   };
-})();
-
-export function useLive(): Live | null {
-  return useSyncExternalStore(store.subscribe, store.live);
 }
 
+const store = createLiveStore({
+  live: api.live,
+  recentTicks: api.recentTicks,
+  watch: api.watchLive,
+  onTick: (f) => {
+    listen<Tick>("tick", (e) => f(e.payload));
+  },
+  onLive: (f) => {
+    listen<Live>("live", (e) => f(e.payload));
+  },
+  onVisible: (f) => document.addEventListener("visibilitychange", f),
+  visible: () => document.visibilityState === "visible",
+});
+
+/** The latest full update. Pushed each tick while the page is visible. */
+export function useLive(): Live | null {
+  return useSyncExternalStore(store.subscribeLive, store.live);
+}
+
+/** The last few minutes of system totals, one per tick. */
 export function useTicks(): Tick[] {
-  return useSyncExternalStore(store.subscribe, store.ticks);
+  return useSyncExternalStore(store.subscribeTicks, store.ticks);
+}
+
+/** Time of the latest tick (Unix seconds), or 0 before the first. */
+export function useTickAt(): number {
+  return useSyncExternalStore(store.subscribeTicks, () => store.ticks().at(-1)?.at ?? 0);
 }
 
 /** Calls an async loader whenever `deps` change; keeps the last good value. */

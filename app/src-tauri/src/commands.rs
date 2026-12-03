@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use vigil_history::store::AlertRecord;
 use vigil_history::{Insight, ProcAggregate, ProcPoint, SystemPoint};
 
-use crate::collector::{Live, Shared, Tick};
+use crate::collector::{Shared, Tick};
 use crate::mac::{self, QuitChoice};
 use crate::settings::{self, Settings};
 
@@ -19,9 +19,29 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// The latest update, for a window's first paint (later ones are pushed).
+/// Serialized straight from the shared copy, off the main thread.
 #[tauri::command]
-pub fn live(shared: State<Arc<Shared>>) -> Option<Live> {
-    shared.latest.lock().ok()?.as_deref().cloned()
+pub async fn live(shared: State<'_, Arc<Shared>>) -> Result<tauri::ipc::Response, String> {
+    let latest = shared.latest.lock().map_err(err)?.clone();
+    let json = match latest {
+        Some(l) => serde_json::to_string(&*l).map_err(err)?,
+        None => "null".into(),
+    };
+    Ok(tauri::ipc::Response::new(json))
+}
+
+/// A window starts or stops showing live data (it is shown or hidden, or its
+/// last reader went away). Only watchers receive the full `live` event.
+#[tauri::command]
+pub fn watch_live(window: tauri::Window, shared: State<Arc<Shared>>, on: bool) {
+    if let Ok(mut w) = shared.live_watchers.lock() {
+        if on {
+            w.insert(window.label().to_string());
+        } else {
+            w.remove(window.label());
+        }
+    }
 }
 
 #[tauri::command]

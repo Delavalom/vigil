@@ -94,8 +94,7 @@ fn handle_response(ident: &str, action: &str) {
     let Some((id, pid, path)) = decode(ident) else { return };
     let default = unsafe { UNNotificationDefaultActionIdentifier }.to_string();
     if action == default {
-        crate::tray::show_main(&app);
-        let _ = app.emit_to("main", "menu", crate::menu::MenuAction { action: "alerts".into(), value: None });
+        crate::tray::show_main(&app, Some(crate::menu::MenuAction { action: "alerts".into(), value: None }));
         return;
     }
     let fix = action.to_string();

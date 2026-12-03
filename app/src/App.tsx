@@ -103,7 +103,7 @@ export function App() {
     [],
   );
 
-  useTauriEvent<{ action: string; value: string | null }>("menu", (m) => {
+  const onMenu = (m: { action: string; value: string | null }) => {
     const cur = selectedRowRef.current;
     switch (m.action) {
       case "filter":
@@ -133,7 +133,17 @@ export function App() {
           api.sendSignal(cur.pid, Number(m.action.slice("proc:signal:".length))).catch(() => {});
         }
     }
-  });
+  };
+  useTauriEvent("menu", onMenu);
+  // A window rebuilt from the menu bar gets its first action in the URL.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const action = q.get("action");
+    if (!action) return;
+    history.replaceState(null, "", location.pathname);
+    onMenu({ action, value: q.get("value") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const selectedRowRef = useRef(selectedRow);
   selectedRowRef.current = selectedRow;
   const tabRef = useRef(tab);

@@ -5,7 +5,7 @@ import { Segmented } from "./components/Segmented";
 import { TimeChart } from "./components/TimeChart";
 import { api } from "./lib/api";
 import * as f from "./lib/format";
-import { useAsync, useLive, useTauriEvent } from "./lib/hooks";
+import { useAsync, useTauriEvent, useTickAt } from "./lib/hooks";
 import type { ProcessDetail } from "./lib/types";
 import "./styles/base.css";
 import "./styles/app.css";
@@ -31,11 +31,11 @@ function Row({ label, value }: { label: string; value: string | null | undefined
 
 /** Activity Monitor's "Inspect Process" window. */
 function Inspector() {
-  const live = useLive();
+  const at = useTickAt();
   const [pane, setPane] = useState<Pane>("memory");
   const [sample, setSample] = useState<{ busy: boolean; text: string | null; error: string | null }>({ busy: false, text: null, error: null });
-  // Refresh on every live tick (rounded so StrictMode double-renders don't double-fetch).
-  const tick = live ? Math.round(live.at) : 0;
+  // Refresh on every tick (rounded so StrictMode double-renders don't double-fetch).
+  const tick = Math.round(at);
   const d = useAsync(() => api.inspect(pid), [tick]);
   useTauriEvent<string>("inspector-tab", (t) => {
     if (t === "sample") {
@@ -47,7 +47,7 @@ function Inspector() {
   const detail: ProcessDetail | undefined = d.value;
   const r = detail?.row ?? null;
   const u = detail?.usage ?? null;
-  const gone = !!live && detail && !r;
+  const gone = at > 0 && detail && !r;
   const name = r?.name ?? "Process";
   document.title = `${name} (${pid})`;
 
@@ -61,8 +61,8 @@ function Inspector() {
   };
 
   const mem = useMemo(() => (detail?.memoryHistory ?? []).map((p) => ({ at: p.at, v: p.memory })), [detail?.memoryHistory]);
-  const memFrom = mem[0]?.at ?? (live?.at ?? 0) - 3600;
-  const memTo = live?.at ?? memFrom + 1;
+  const memFrom = mem[0]?.at ?? at - 3600;
+  const memTo = at || memFrom + 1;
   const [cursor, setCursor] = useState<number | null>(null);
   const qosTotal = u ? u.qos_ns.reduce((a, b) => a + b, 0) : 0;
 

@@ -4,6 +4,7 @@ import type { AlertRecord, HelperInfo, Insight, Live, ProcAggregate, ProcPoint, 
 export const api = {
   live: () => invoke<Live | null>("live"),
   recentTicks: () => invoke<Tick[]>("recent_ticks"),
+  watchLive: (on: boolean) => invoke<void>("watch_live", { on }),
   historySeries: (from: number, to: number, points: number) =>
     invoke<SystemPoint[]>("history_series", { from, to, points }),
   historyTop: (from: number, to: number, order: "energy" | "cpu" | "memory", limit: number) =>

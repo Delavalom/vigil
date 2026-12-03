@@ -70,6 +70,8 @@ pub struct Shared {
     pub store: Mutex<Store>,
     pub unread_alerts: Mutex<usize>,
     pub helper: Mutex<Option<vigil_helper::HelperClient>>,
+    /// Windows that show live data right now (they say so through `watch_live`).
+    pub live_watchers: Mutex<HashSet<String>>,
 }
 
 pub const TICKS_KEPT: usize = 300;
@@ -83,6 +85,7 @@ impl Shared {
             store: Mutex::new(store),
             unread_alerts: Mutex::new(0),
             helper: Mutex::new(None),
+            live_watchers: Mutex::new(HashSet::new()),
         }
     }
 
@@ -116,6 +119,26 @@ pub fn spawn(app: AppHandle, shared: Arc<Shared>) {
         .expect("collector thread");
 }
 
+/// An autorelease pool for one tick. This thread never returns to a run loop,
+/// so nothing else drains what AppKit autoreleases here: NSWorkspace builds a
+/// fresh NSRunningApplication for every app on each call, and without a pool
+/// they piled up at ~70 per tick (0.5 MB a minute).
+struct TickPool(*mut std::ffi::c_void);
+
+impl TickPool {
+    fn push() -> Self {
+        // SAFETY: paired with the pop in Drop, on the same thread, in LIFO order.
+        Self(unsafe { objc2::ffi::objc_autoreleasePoolPush() })
+    }
+}
+
+impl Drop for TickPool {
+    fn drop(&mut self) {
+        // SAFETY: the token comes from the matching push on this thread.
+        unsafe { objc2::ffi::objc_autoreleasePoolPop(self.0) };
+    }
+}
+
 fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut procs = ProcessSampler::new();
     let mut system = SystemSampler::new();
@@ -146,6 +169,7 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
         if engine.config() != &settings.alerts {
             engine.set_config(settings.alerts.clone());
         }
+        let pool = TickPool::push();
 
         // Gather.
         let mut extra = Extra::default();
@@ -350,8 +374,17 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
         if let Ok(mut l) = shared.latest.lock() {
             *l = Some(live.clone());
         }
-        let _ = app.emit("live", (&*live, &tick));
+        // Every window gets the small tick. The full update (every process row,
+        // ~400 KB of JSON evaluated as script) goes only to windows that are on
+        // screen and show it, so a hidden window, the inspector and the settings
+        // window cost nothing.
+        let _ = app.emit("tick", &tick);
+        let watchers: Vec<String> = shared.live_watchers.lock().map(|w| w.iter().cloned().collect()).unwrap_or_default();
+        for label in watchers {
+            let _ = app.emit_to(label.as_str(), "live", &*live);
+        }
         crate::tray::update(&app, &shared, &live);
+        drop(pool);
 
         let wait = Duration::from_secs_f64(settings.update_interval_s).saturating_sub(started.elapsed());
         std::thread::sleep(wait.max(Duration::from_millis(200)));
